@@ -116,7 +116,7 @@ LANGUAGE sql STABLE SET search_path TO 'public' AS $$
 $$;
 -- The same name for showing (keeps Jr./II and the original spelling).
 CREATE FUNCTION public.web_pc_player_display(p text) RETURNS text
-LANGUAGE sql IMMUTABLE AS $$
+LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $$
   SELECT btrim(regexp_replace(btrim(p), '(\s+(lot|lots|parallel|parallels|rc|rcs|rookie|rookies|auto|autos|insert|inserts)\.?)+\s*$', '', 'i'));
 $$;
 
