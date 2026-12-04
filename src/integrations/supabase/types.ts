@@ -1763,7 +1763,8 @@ export type Database = {
           id: string
           note: string | null
           pay_up_to: number | null
-          photo_url: string
+          photo_url: string | null
+          player_name: string | null
           sort_order: number
           title: string
           updated_at: string
@@ -1775,7 +1776,8 @@ export type Database = {
           id?: string
           note?: string | null
           pay_up_to?: number | null
-          photo_url: string
+          photo_url?: string | null
+          player_name?: string | null
           sort_order?: number
           title: string
           updated_at?: string
@@ -1787,7 +1789,8 @@ export type Database = {
           id?: string
           note?: string | null
           pay_up_to?: number | null
-          photo_url?: string
+          photo_url?: string | null
+          player_name?: string | null
           sort_order?: number
           title?: string
           updated_at?: string
@@ -1995,6 +1998,8 @@ export type Database = {
         Returns: Json
       }
       get_hunt_list: { Args: never; Returns: Json }
+      get_vault_summary: { Args: never; Returns: Json }
+      get_wanted_now: { Args: never; Returns: Json }
       get_market_comparison: {
         Args: { p_months?: number; p_user_id: string }
         Returns: {

@@ -1,5 +1,6 @@
-// EndZone → Website → On the Hunt (migration 0029): photos of cards Colton is looking for, shown on
-// cssportscards.com/sell. Up to 12 visible; photos go to the public show_cards bucket under <owner>/hunt/.
+// EndZone → Website → Wanted Now (was On the Hunt; migrations 0029, 0041): cards Colton is looking for, shown on
+// cssportscards.com/sell above the form. Up to 12 visible. A photo is optional (public show_cards bucket under
+// <owner>/hunt/). Naming the player lets the site show how many Collector's Vault members are waiting.
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Camera, ExternalLink, Eye, EyeOff, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
@@ -16,10 +17,10 @@ import type { Database } from "@/integrations/supabase/types";
 
 type Hunt = Database["public"]["Tables"]["website_hunt"]["Row"];
 const MAX_VISIBLE = 12;
-const SELL_PAGE = "https://www.cssportscards.com/sell#on-the-hunt";
+const SELL_PAGE = "https://www.cssportscards.com/sell#wanted-now";
 
-type Draft = { id: string | null; title: string; note: string; pay: string; photoUrl: string | null; file: File | null; preview: string | null };
-const EMPTY: Draft = { id: null, title: "", note: "", pay: "", photoUrl: null, file: null, preview: null };
+type Draft = { id: string | null; title: string; player: string; note: string; pay: string; photoUrl: string | null; file: File | null; preview: string | null };
+const EMPTY: Draft = { id: null, title: "", player: "", note: "", pay: "", photoUrl: null, file: null, preview: null };
 
 function errorText(e: unknown): string {
   const msg = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? "");
@@ -80,7 +81,6 @@ export function HuntEditor({ ownerId, readOnly }: { ownerId: string; readOnly: b
     if (!draft) return;
     const title = draft.title.trim();
     if (!title) return toast({ title: "Add a title", description: "e.g. Kobe Bryant rookies", variant: "destructive" });
-    if (!draft.file && !draft.photoUrl) return toast({ title: "Add a photo", variant: "destructive" });
     const pay = draft.pay.trim() ? normalizeMoneyInput(draft.pay) : null;
     if (draft.pay.trim() && (pay === null || Number(pay) <= 0)) {
       return toast({ title: "Check the price", description: "A dollar amount, or leave it blank.", variant: "destructive" });
@@ -89,7 +89,7 @@ export function HuntEditor({ ownerId, readOnly }: { ownerId: string; readOnly: b
     let newUrl: string | null = null;
     try {
       if (draft.file) newUrl = await uploadHuntPhoto(ownerId, draft.file);
-      const row = { title, note: draft.note.trim() || null, pay_up_to: pay === null ? null : Number(pay), photo_url: newUrl ?? draft.photoUrl! };
+      const row = { title, player_name: draft.player.trim() || null, note: draft.note.trim() || null, pay_up_to: pay === null ? null : Number(pay), photo_url: newUrl ?? draft.photoUrl };
       if (draft.id) {
         const { error } = await supabase.from("website_hunt").update(row).eq("id", draft.id);
         if (error) throw error;
@@ -135,7 +135,7 @@ export function HuntEditor({ ownerId, readOnly }: { ownerId: string; readOnly: b
   };
 
   const remove = async (h: Hunt) => {
-    if (!window.confirm(`Delete "${h.title}" from On the Hunt?`)) return;
+    if (!window.confirm(`Delete "${h.title}" from Wanted Now?`)) return;
     setBusy(true);
     const { error } = await supabase.from("website_hunt").delete().eq("id", h.id);
     if (!error) await removeHuntPhoto(h.photo_url);
@@ -148,9 +148,10 @@ export function HuntEditor({ ownerId, readOnly }: { ownerId: string; readOnly: b
     <div className="night-game-card space-y-4 p-4 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold uppercase tracking-wide">On the Hunt</h2>
+          <h2 className="text-lg font-bold uppercase tracking-wide">Wanted Now</h2>
           <p className="text-sm text-muted-foreground">
-            Photos of cards you're looking for, shown on the Got Cards? page. {visibleCount} of {MAX_VISIBLE} showing.
+            Cards you're looking for, at the top of the Got Cards? page with the premium payout panel. {visibleCount} of {MAX_VISIBLE} showing.
+            Your Most Wanted top targets and players 2+ Vault members chase fill the rest automatically.
           </p>
         </div>
         <a href={SELL_PAGE} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1 text-sm text-accent">
@@ -160,7 +161,7 @@ export function HuntEditor({ ownerId, readOnly }: { ownerId: string; readOnly: b
 
       {!readOnly && !draft && (
         <Button className="min-h-[44px] w-full font-semibold sm:w-auto" onClick={() => setDraft({ ...EMPTY })} disabled={busy}>
-          <Plus className="mr-2 h-4 w-4" /> Add a card you're hunting
+          <Plus className="mr-2 h-4 w-4" /> Add a card you want
         </Button>
       )}
 
@@ -175,7 +176,7 @@ export function HuntEditor({ ownerId, readOnly }: { ownerId: string; readOnly: b
             {draft.preview || draft.photoUrl ? (
               <img src={draft.preview || draft.photoUrl!} alt="" className="h-full w-full object-cover" />
             ) : (
-              <span className="flex flex-col items-center gap-2 text-sm text-muted-foreground"><Camera className="h-6 w-6" /> Take or pick a photo</span>
+              <span className="flex flex-col items-center gap-2 text-sm text-muted-foreground"><Camera className="h-6 w-6" /> Photo (optional)</span>
             )}
           </button>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
@@ -183,6 +184,12 @@ export function HuntEditor({ ownerId, readOnly }: { ownerId: string; readOnly: b
             <label htmlFor="hunt-title" className="form-label">Title *</label>
             <Input id="hunt-title" className="mt-2 min-h-[44px]" maxLength={60} value={draft.title}
               placeholder="e.g. Kobe Bryant rookies" onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="hunt-player" className="form-label">Player (optional)</label>
+            <Input id="hunt-player" className="mt-2 min-h-[44px]" maxLength={60} value={draft.player}
+              placeholder="e.g. Kobe Bryant" onChange={(e) => setDraft({ ...draft, player: e.target.value })} />
+            <p className="mt-1 text-xs text-muted-foreground">Name the player and the site shows how many Vault members are waiting on them.</p>
           </div>
           <div>
             <label htmlFor="hunt-note" className="form-label">Short note</label>
@@ -206,17 +213,22 @@ export function HuntEditor({ ownerId, readOnly }: { ownerId: string; readOnly: b
       {isLoading ? (
         <Skeleton className="h-32 w-full bg-muted/20" />
       ) : (items || []).length === 0 ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">Nothing yet. The section stays hidden on the site until you add one.</p>
+        <p className="py-4 text-center text-sm text-muted-foreground">Nothing added yet. Until you add some, the site shows your Most Wanted top targets here.</p>
       ) : (
         <ul className="divide-y divide-border/50">
           {(items || []).map((h, i) => (
             <li key={h.id} className="flex gap-3 py-3" data-testid="hunt-row">
-              <img src={h.photo_url} alt="" className={`h-20 w-20 shrink-0 rounded-md object-cover ${h.visible ? "" : "opacity-40"}`} loading="lazy" />
+              {h.photo_url ? (
+                <img src={h.photo_url} alt="" className={`h-20 w-20 shrink-0 rounded-md object-cover ${h.visible ? "" : "opacity-40"}`} loading="lazy" />
+              ) : (
+                <div className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground ${h.visible ? "" : "opacity-40"}`}>No photo</div>
+              )}
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-semibold leading-tight">{h.title}</p>
                   {!h.visible && <Badge variant="outline" className="text-xs">Hidden</Badge>}
                 </div>
+                {h.player_name && <p className="text-xs text-muted-foreground">Player: {h.player_name}</p>}
                 {h.note && <p className="text-sm text-muted-foreground">{h.note}</p>}
                 {h.pay_up_to != null && <p className="text-sm">Paying up to <span className="font-semibold">{formatMoney(h.pay_up_to)}</span></p>}
                 {!readOnly && (
@@ -227,7 +239,7 @@ export function HuntEditor({ ownerId, readOnly }: { ownerId: string; readOnly: b
                       {h.visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </Button>
                     <Button size="icon" variant="outline" className="h-11 w-11" aria-label="Edit" disabled={busy}
-                      onClick={() => setDraft({ id: h.id, title: h.title, note: h.note || "", pay: h.pay_up_to != null ? Number(h.pay_up_to).toFixed(2) : "", photoUrl: h.photo_url, file: null, preview: null })}>
+                      onClick={() => setDraft({ id: h.id, title: h.title, player: h.player_name || "", note: h.note || "", pay: h.pay_up_to != null ? Number(h.pay_up_to).toFixed(2) : "", photoUrl: h.photo_url, file: null, preview: null })}>
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <Button size="icon" variant="outline" className="h-11 w-11 text-destructive" aria-label="Delete" disabled={busy} onClick={() => remove(h)}><Trash2 className="h-4 w-4" /></Button>
