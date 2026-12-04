@@ -2,7 +2,7 @@
 // POST JSON { action, ... }. Signed-in calls carry { session } (the token from "verify", kept in the browser).
 // Collectors are not Supabase Auth users: links and sessions are random tokens, stored only as sha256 hashes.
 // Deployed with verify_jwt false (public site; the publishable key is not a login).
-import { adminClient, button, cors, dbError, esc, fail, isEmail, isToken, isUuid, json, layout, newToken, readJson, sendEmail, siteFor } from "../_shop/shared.ts";
+import { COLTON, adminClient, button, cors, dbError, esc, fail, isEmail, isToken, isUuid, json, layout, newToken, readJson, sendEmail, siteFor } from "../_shop/shared.ts";
 
 async function sha256(text: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
     if (error) return dbFail(req, error);
     const r = data as { new: boolean; verified: boolean };
     const mail = linkEmail(siteFor(req), token, !r.verified);
-    const sent = await sendEmail({ to: String(body.email).trim().toLowerCase(), subject: mail.subject, html: mail.html });
+    const sent = await sendEmail({ to: String(body.email).trim().toLowerCase(), subject: mail.subject, html: mail.html, replyTo: COLTON });
     if (!sent) return fail(req, 502, "email_failed", "We couldn't send the email just now. Please try again in a minute.");
     // Same answer for new and existing emails.
     return json(req, 200, { ok: true });

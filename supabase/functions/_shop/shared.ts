@@ -10,8 +10,10 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 export const SITE = "https://www.cssportscards.com";
 export const ENDZONE = "https://endzone-cards.netlify.app";
 export const COLTON = "colton@cssportscards.com";
-const FROM_ORDERS = "CS Sports Cards <orders@cssportscards.com>";
-const FROM_SITE = "CS Sports Cards Website <noreply@cssportscards.com>";
+// Website email goes out from mail.cssportscards.com (Resend domain verified 4 Dec 2026) so its reputation is kept
+// apart from the colton@cssportscards.com mailbox. Replies still go to colton@ (reply_to).
+const FROM_ORDERS = "CS Sports Cards <orders@mail.cssportscards.com>";
+const FROM_SITE = "CS Sports Cards Website <noreply@mail.cssportscards.com>";
 
 const ALLOWED_ORIGINS = [
   /^https:\/\/(www\.)?cssportscards\.com$/,
