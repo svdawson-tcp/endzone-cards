@@ -2,7 +2,7 @@
 // collector whose digest is due the matching cards listed since they last saw their Vault or got a digest, then
 // marks those cards so they never come twice. web_vault_digest_due() only returns anyone 9am–9pm Eastern.
 // Safe to call any time: with nothing due it does nothing. Deployed with verify_jwt false like todo-email.
-import { SITE, adminClient, esc, layout, money, sendEmail } from "../_shop/shared.ts";
+import { SITE, adminClient, esc, layout, money, pause, sendEmail } from "../_shop/shared.ts";
 
 type Card = {
   id: string; player_name: string; year: string | null; brand: string | null; set_name: string | null;
@@ -56,6 +56,7 @@ Deno.serve(async () => {
   let sent = 0;
   for (const d of due) {
     if (!d.cards?.length) continue;
+    if (sent) await pause();  // Resend allows ~2 sends a second
     const n = d.cards.length;
     const ok = await sendEmail({ to: d.email, subject: `${n} new card${n === 1 ? "" : "s"} for your PC`, html: digestHtml(d) });
     if (!ok) continue;  // not marked: tried again next hour
