@@ -327,3 +327,14 @@ GRANT EXECUTE ON FUNCTION public.claim_show_plan_run(uuid, uuid, integer, intege
 GRANT EXECUTE ON FUNCTION public.set_show_plan_answers(uuid, jsonb), public.approve_show_plan(uuid, jsonb),
   public.get_show_checklist(uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.show_checklist_default(), public.show_checklist_items_ok(jsonb) TO authenticated, service_role;
+
+-- ---------------------------------------------------------------------
+-- 7. FOLLOW-UPS (applied to production 6 Dec 2026 right after the above, as 0042b and 0042c)
+-- ---------------------------------------------------------------------
+-- Supabase's default privileges also granted INSERT/TRUNCATE on show_plans to authenticated. RLS already blocked
+-- inserts (no INSERT policy); take the grant away so plans are only made by the functions.
+REVOKE INSERT, TRUNCATE, REFERENCES, TRIGGER ON public.show_plans FROM authenticated;
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.show_checklists FROM authenticated;
+-- Pin search_path on the two helper functions (security advisor 0011).
+ALTER FUNCTION public.show_checklist_default() SET search_path = public;
+ALTER FUNCTION public.show_checklist_items_ok(jsonb) SET search_path = public;

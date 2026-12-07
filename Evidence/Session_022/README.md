@@ -29,7 +29,7 @@
 - **Not yet verified:** a live AI run. It needs the function deployed with `ANTHROPIC_API_KEY` (already set for `read-card`). First run should be on the test account with a real show.
 
 ## Release (each step with Scott's OK)
-1. Apply `0042_show_planner.sql` (Supabase SQL editor or connector).
+1. ✅ 6 Dec 2026 ~9:00 pm ET, with Scott's OK: 0042 applied to production (EndZone project) through the Supabase connector, plus two follow-ups now in the same file (section 7): removed the INSERT grant on `show_plans` from signed-in users (RLS already blocked it) and pinned `search_path` on the two helper functions after the security advisor flagged them. Checked: RLS on all three tables, `tasks.show_plan_id` present, default checklist has 21 items, the service-role functions can't be called by signed-in users or anon, anon can't read plans. The remaining new advisor notes (`approve_show_plan` and `set_show_plan_answers` callable by signed-in users) are intended: both check the caller is the show's owner, like `complete_checkup`. Existing data untouched (0 plans, existing tasks unchanged).
 2. Deploy the `show-plan` edge function (uses the existing `ANTHROPIC_API_KEY` secret).
 3. Test on the Netlify branch preview: add a TABLE show on the test account, build a plan, approve, check To Do.
 4. Merge to main; Netlify publishes.
