@@ -17,6 +17,7 @@ import { DateInput } from "@/components/forms/DateInput";
 import { toast } from "@/hooks/use-toast";
 import { Calendar, FileText } from "lucide-react";
 import { useMentorAccess } from "@/contexts/MentorAccessContext";
+import { BuyerNameInput, buyerNameForSave } from "@/components/forms/SaleExtraFields";
 
 interface DateNotesEditDialogProps {
   open: boolean;
@@ -24,6 +25,10 @@ interface DateNotesEditDialogProps {
   transactionId: string;
   currentDate: string;
   currentNotes: string | null;
+  /** Current buyer name, if any. */
+  currentBuyer?: string | null;
+  /** Sales channel; website sales get no Buyer box (the order has the buyer). */
+  salesChannel?: string | null;
 }
 
 export function DateNotesEditDialog({
@@ -32,10 +37,23 @@ export function DateNotesEditDialog({
   transactionId,
   currentDate,
   currentNotes,
+  currentBuyer = null,
+  salesChannel = null,
 }: DateNotesEditDialogProps) {
   const [transactionDate, setTransactionDate] = useState(toDateInputValue(currentDate));
   const [notes, setNotes] = useState(currentNotes || "");
+  const [buyer, setBuyer] = useState(currentBuyer || "");
   const [correctionNote, setCorrectionNote] = useState("");
+  const channel = salesChannel || "";
+  const showBuyer = channel !== "website";
+  const originalDate = toDateInputValue(currentDate);
+  const newBuyer = showBuyer ? buyerNameForSave(channel, buyer) : currentBuyer;
+  const buyerChanged = showBuyer && newBuyer !== (currentBuyer || null);
+  const otherChanged = transactionDate !== originalDate || (notes.trim() || null) !== (currentNotes?.trim() || null);
+  // A buyer-only fix doesn't need a typed reason; EndZone fills one in.
+  const autoReason = buyerChanged && !otherChanged
+    ? (!currentBuyer ? "Added buyer name" : newBuyer ? "Changed buyer name" : "Removed buyer name")
+    : null;
   const queryClient = useQueryClient();
   const { isViewingAsMentor } = useMentorAccess();
 
@@ -58,7 +76,8 @@ export function DateNotesEditDialog({
         .update({
           transaction_date: transactionDate,
           notes: notes.trim() || null,
-          correction_note: correctionNote,
+          ...(showBuyer ? { buyer_name: newBuyer } : {}),
+          correction_note: correctionNote.trim().length >= 10 ? correctionNote.trim() : autoReason,
           corrected_at: new Date().toISOString(),
           correction_count: currentCount + 1,
         })
@@ -68,8 +87,9 @@ export function DateNotesEditDialog({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["all-transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["buyerNames"] });
       toast({
-        title: "Transaction date/notes updated",
+        title: "Sale details updated",
         description: "The changes have been saved successfully.",
       });
       handleClose();
@@ -84,8 +104,9 @@ export function DateNotesEditDialog({
   });
 
   const handleClose = () => {
-    setTransactionDate(currentDate);
+    setTransactionDate(originalDate);
     setNotes(currentNotes || "");
+    setBuyer(currentBuyer || "");
     setCorrectionNote("");
     onOpenChange(false);
   };
@@ -111,7 +132,16 @@ export function DateNotesEditDialog({
       return;
     }
 
-    if (correctionNote.trim().length < 10) {
+    if (!buyerChanged && !otherChanged) {
+      toast({
+        title: "Nothing to save",
+        description: "You haven't changed anything yet.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!autoReason && correctionNote.trim().length < 10) {
       toast({
         title: "Validation error",
         description: "Correction note must be at least 10 characters.",
@@ -147,9 +177,11 @@ export function DateNotesEditDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Edit Transaction Date/Notes</DialogTitle>
+          <DialogTitle>Edit Sale Details</DialogTitle>
           <DialogDescription>
-            Update the transaction date and notes. You must provide a reason for this correction.
+            {showBuyer
+              ? "Update the buyer, date, or notes. Date and notes changes need a reason."
+              : "Update the date or notes. You must provide a reason for this correction."}
           </DialogDescription>
         </DialogHeader>
 
@@ -157,7 +189,16 @@ export function DateNotesEditDialog({
           {/* Update Transaction Section */}
           <div className="space-y-4">
             <h3 className="text-sm font-semibold">Update Transaction</h3>
-            
+
+            {showBuyer && (
+              <BuyerNameInput
+                idPrefix="edit-sale"
+                value={buyer}
+                onChange={setBuyer}
+                inputClassName="min-h-[44px]"
+              />
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="transaction-date" className="flex items-center gap-2">
                 <Calendar className="h-4 w-4" />
@@ -193,9 +234,14 @@ export function DateNotesEditDialog({
 
           {/* Correction Note Section */}
           <div className="space-y-4 pt-4 border-t">
-            <h3 className="text-sm font-semibold text-destructive">
-              Correction Note (Required)
+            <h3 className={`text-sm font-semibold ${autoReason ? "text-muted-foreground" : "text-destructive"}`}>
+              {autoReason ? "Correction Note (Optional)" : "Correction Note (Required)"}
             </h3>
+            {autoReason && (
+              <p className="text-xs text-muted-foreground">
+                Only the buyer changed, so EndZone will note "{autoReason}" for you.
+              </p>
+            )}
             
             <div className="space-y-2">
               <Label htmlFor="correction-note">
@@ -205,13 +251,13 @@ export function DateNotesEditDialog({
                 id="correction-note"
                 value={correctionNote}
                 onChange={(e) => setCorrectionNote(e.target.value)}
-                placeholder="Explain correction... (minimum 10 characters)"
+                placeholder={autoReason ? "Optional" : "Explain correction... (minimum 10 characters)"}
                 className="min-h-[80px]"
                 maxLength={500}
               />
               <p className="text-xs text-muted-foreground text-right">
                 {correctionNote.length}/500 characters
-                {correctionNote.length < 10 && correctionNote.length > 0 && (
+                {!autoReason && correctionNote.length < 10 && correctionNote.length > 0 && (
                   <span className="text-destructive ml-2">
                     (minimum 10)
                   </span>

@@ -78,6 +78,7 @@ interface SalesTransaction extends BaseTransaction {
   sales_channel?: string | null;
   gross_amount?: number | null;
   platform_fee?: number | null;
+  buyer_name?: string | null;
   shows?: { name: string } | null;
   lots?: { source: string } | null;
   show_cards?: { player_name: string; year: string | null } | null;
@@ -99,6 +100,17 @@ interface CashTransaction extends BaseTransaction {
 
 type Transaction = SalesTransaction | CashTransaction;
 
+/** Offline channels where the buyer name has to be typed in (website orders save it automatically). */
+const BUYER_CHANNELS = ["facebook", "card_show", "in_person"];
+/** The Buyer box went live Nov 26, 2026 (0037); older sales never had a way to record one, so don't flag them. */
+const BUYER_TRACKING_START = "2026-11-26T00:00:00Z";
+
+/** True for a sale that should have a buyer name but doesn't. */
+const isMissingBuyer = (tx: SalesTransaction) =>
+  !tx.buyer_name &&
+  BUYER_CHANNELS.includes(tx.sales_channel || "") &&
+  tx.created_at >= BUYER_TRACKING_START;
+
 export default function TransactionHistory() {
   const [filterCategory, setFilterCategory] = useState<FilterCategory>("all");
   const [sortOption, setSortOption] = useState<SortOption>("date-desc");
@@ -118,6 +130,8 @@ export default function TransactionHistory() {
     id: string;
     date: string;
     notes: string | null;
+    buyer: string | null;
+    channel: string | null;
   } | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedDeleteTransaction, setSelectedDeleteTransaction] = useState<{
@@ -585,6 +599,15 @@ export default function TransactionHistory() {
                               {Number((tx as SalesTransaction).platform_fee || 0).toFixed(2)}
                             </div>
                           )}
+                          {tx.source === "sales" && (tx as SalesTransaction).buyer_name ? (
+                            <div className="text-xs text-[hsl(var(--text-secondary))] truncate">
+                              Buyer: {(tx as SalesTransaction).buyer_name}
+                            </div>
+                          ) : tx.source === "sales" && isMissingBuyer(tx as SalesTransaction) ? (
+                            <Badge variant="outline" className="mt-1 text-xs bg-amber-50 text-amber-800 border-amber-300">
+                              No buyer
+                            </Badge>
+                          ) : null}
                         </TableCell>
                         <TableCell className="max-w-[150px] truncate text-[hsl(var(--text-body))]">
                           {tx.source === "sales" ? (
@@ -621,11 +644,13 @@ export default function TransactionHistory() {
                                       id: salesTx.id,
                                       date: toDateInputValue(salesTx.transaction_date || salesTx.created_at),
                                       notes: salesTx.notes,
+                                      buyer: salesTx.buyer_name ?? null,
+                                      channel: salesTx.sales_channel ?? null,
                                     });
                                     setDateNotesDialogOpen(true);
                                   }}
                                 >
-                                  Edit Date/Notes
+                                  Edit Sale Details
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onClick={() => {
@@ -713,11 +738,14 @@ export default function TransactionHistory() {
 
       {selectedDateNotesTransaction && (
         <DateNotesEditDialog
+          key={selectedDateNotesTransaction.id}
           open={dateNotesDialogOpen}
           onOpenChange={setDateNotesDialogOpen}
           transactionId={selectedDateNotesTransaction.id}
           currentDate={selectedDateNotesTransaction.date}
           currentNotes={selectedDateNotesTransaction.notes}
+          currentBuyer={selectedDateNotesTransaction.buyer}
+          salesChannel={selectedDateNotesTransaction.channel}
         />
       )}
 

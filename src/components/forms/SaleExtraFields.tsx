@@ -43,7 +43,7 @@ export function buyerNameForSave(channel: string, name: string | undefined): str
 }
 
 /** Buyer box with suggestions from earlier sales and website buyers, so the same person is typed the same way. */
-function BuyerNameInput({ idPrefix, value, onChange, inputClassName }: {
+export function BuyerNameInput({ idPrefix, value, onChange, inputClassName }: {
   idPrefix: string; value: string; onChange: (v: string) => void; inputClassName?: string;
 }) {
   const { viewingUserId, getEffectiveUserId } = useMentorAccess();
