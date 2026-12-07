@@ -1,4 +1,4 @@
-import { Home, Package, Plus, CreditCard, Calendar, DollarSign, Trash2, Receipt, TrendingUp, BookOpen, Heart, CheckSquare, BookText, Menu, Target, User, Users, Wallet, ArrowLeftRight, Landmark, HandCoins, ShoppingBag, Globe, Tag, Inbox, ListTodo, Car } from "lucide-react";
+import { Home, CalendarCheck, Package, Plus, CreditCard, Calendar, DollarSign, Trash2, Receipt, TrendingUp, BookOpen, Heart, CheckSquare, BookText, Menu, Target, User, Users, Wallet, ArrowLeftRight, Landmark, HandCoins, ShoppingBag, Globe, Tag, Inbox, ListTodo, Car } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -48,6 +48,7 @@ const BottomTabBar = () => {
     { icon: CreditCard, label: "Show Cards", route: "/show-cards", description: "Premium card inventory" },
     { icon: Tag, label: "Bargain Bin", route: "/bargain-bin", description: "$2–$20 value cards" },
     { icon: Calendar, label: "Shows", route: "/shows", description: "Upcoming events & shows" },
+    { icon: CalendarCheck, label: "Show Planner", route: "/show-planner", description: "Checklist, posts and reminders for your table shows" },
     { icon: HandCoins, label: "Offers", route: "/offers", description: "Website offers to accept, counter or decline", badge: shopCounts?.pendingOffers || 0 },
     { icon: ShoppingBag, label: "Web Orders", route: "/web-orders", description: "Website orders to ship", badge: shopCounts?.ordersToShip || 0 },
     { icon: Inbox, label: "Sellers", route: "/sellers", description: "People who want to sell you cards (Got Cards?)", badge: shopCounts?.newSellers || 0 },

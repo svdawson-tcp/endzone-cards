@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ExternalLink, Loader2, Pencil, Plus, Star, Trash2, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { CalendarCheck, Check, ExternalLink, Loader2, Pencil, Plus, Star, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useMentorAccess } from "@/contexts/MentorAccessContext";
@@ -486,6 +487,7 @@ const KIND_LABEL: Record<ShowKind, [string, string]> = {
 };
 
 function ShowsEditor({ ownerId, readOnly }: { ownerId: string; readOnly: boolean }) {
+  const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<ShowForm>(EMPTY_SHOW);
@@ -608,6 +610,11 @@ function ShowsEditor({ ownerId, readOnly }: { ownerId: string; readOnly: boolean
         <Badge variant={s.kind === "table" ? "default" : "outline"} className="shrink-0 text-xs">
           {s.kind === "table" ? "TABLE" : "BUYING"}
         </Badge>
+      )}
+      {s.kind === "table" && s.approved && !muted && (
+        <Button variant="outline" size="sm" className="min-h-[44px] shrink-0" onClick={() => navigate(`/show-planner/${s.id}`)} data-testid="plan-show">
+          <CalendarCheck className="mr-1 h-4 w-4" /> Plan
+        </Button>
       )}
       {!readOnly && (
         <div className="flex shrink-0">

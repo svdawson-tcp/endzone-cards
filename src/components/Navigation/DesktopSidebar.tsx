@@ -1,4 +1,4 @@
-import { Home, Package, Plus, CreditCard, Calendar, DollarSign, Trash2, ChevronDown, Receipt, TrendingUp, BookOpen, Heart, CheckSquare, BookText, Target, Wallet, ArrowLeftRight, Landmark, HandCoins, ShoppingBag, Globe, Tag, Inbox, ListTodo, Car } from "lucide-react";
+import { Home, CalendarCheck, Package, Plus, CreditCard, Calendar, DollarSign, Trash2, ChevronDown, Receipt, TrendingUp, BookOpen, Heart, CheckSquare, BookText, Target, Wallet, ArrowLeftRight, Landmark, HandCoins, ShoppingBag, Globe, Tag, Inbox, ListTodo, Car } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,7 @@ const DesktopSidebar = () => {
     { icon: CreditCard, label: "Show Cards", route: "/show-cards" },
     { icon: Tag, label: "Bargain Bin", route: "/bargain-bin" },
     { icon: Calendar, label: "Shows", route: "/shows" },
+    { icon: CalendarCheck, label: "Show Planner", route: "/show-planner" },
     { icon: HandCoins, label: "Offers", route: "/offers", badge: shopCounts?.pendingOffers || 0 },
     { icon: ShoppingBag, label: "Web Orders", route: "/web-orders", badge: shopCounts?.ordersToShip || 0 },
     { icon: Inbox, label: "Sellers", route: "/sellers", badge: shopCounts?.newSellers || 0 },

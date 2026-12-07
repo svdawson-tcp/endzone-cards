@@ -1,0 +1,11 @@
+SETUP
+T1 default checklist, owner and mentor can read it, a stranger cannot
+T2 owner saves a checklist; bad items and the mentor are refused
+T3 answers: owner only, table shows only
+T4 service role saves a draft; the owner can edit wording but not research, sources or status
+T5 approve puts the timeline in To Do with the right dates; re-approve replaces open tasks and keeps done ones
+T6 regenerating sends an approved plan back to draft and keeps its tasks until the next approval
+T7 run caps: per show per day, and per month
+T8 context: sellers, collectors and Most Wanted, with no emails; only for the owner of the show
+T9 the app cannot call the service-role functions or write runs
+ALL 0042 TESTS PASSED
