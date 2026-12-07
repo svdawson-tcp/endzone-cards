@@ -1,0 +1,36 @@
+# Session 022: Show Planner, build 1
+
+**Branch:** `show-planner` · **Engineer:** Claude · **Approver:** Scott Dawson · **Date:** 6 Dec 2026
+**Scope:** project doc `claude/Show_Planning_Scope.md`. Colton answered the 9 design questions by email on 6 Dec; Scott said start build 1 the same evening.
+
+## What was built
+| Area | Pieces |
+|---|---|
+| Database (`drizzle/migrations/0042_show_planner.sql`) | `show_checklists` (Colton's master checklist; empty = the 21-item default from what he said he brings plus the first-show shopping list). `show_plans` (one per website show with kind TABLE: answers, research, plan, sources, draft/approved). `show_plan_runs` (every AI run with tokens and searches). `tasks.show_plan_id`. Functions: `get_show_checklist`, `set_show_plan_answers`, `approve_show_plan`, plus service-role-only `claim_show_plan_run` (40 runs a month, 3 per show per day), `finish_show_plan_run`, `show_plan_context`, `save_show_plan_draft`. |
+| Edge function `show-plan` | Checks the caller owns the TABLE show, claims a run, then two Claude calls: (1) research with the web search tool (max 6 searches, located near Harrisburg); (2) the plan with structured output. A fact only keeps its link if that URL came back from the search; otherwise it is marked "CHECK THIS". Saves a draft through `save_show_plan_draft`. |
+| App | **Show Planner** in the menu (`/show-planner`): upcoming TABLE shows with NO PLAN / DRAFT / PLAN READY, and the master checklist (add, remove, reset). **Plan page** (`/show-planner/:id`): quick questions (table number, paid, helper, what he's bringing, giveaway prize, notes) → "Build my plan" → summary, what was found with sources, ask-the-promoter list, checklist with ticks (saved as he ticks), follow-us giveaway with sign text, popular buys, timeline with editable Facebook + Instagram drafts and Copy buttons, Approve. **Website → Shows:** TABLE shows get a "Plan" button. |
+
+## Colton's decisions carried into the build
+- Name **Show Planner**; drafts for **both Facebook and Instagram** in his voice (from his three posts); **follow-us giveaway** at the table; short **popular buys** note (no buying budget); reminders at **14, 7, 2 days, night before, day after**; payments **PayPal, Cash App, Venmo, cash, card**; checklist starts from what he brings (price stickers, pens, laptop, fanny pack, backpack) and what he owns.
+- Debrief (day after) and Show Mode are build 2. In build 1 the day-after step is a To Do task ("thank-you post, log sales, debrief").
+
+## Rules enforced in the database
+- Only the show's owner builds, edits and approves; the mentor reads plans and the tasks they create.
+- The app can change plan wording, ticks and answers only. Research, sources, status and dates change only through the functions (guard trigger).
+- Approving is one transaction: plan saved, open tasks from an earlier approval replaced, done tasks kept. Due date = show date − days before (the day after counts from the end date), never before today. A step with a post gets "Post drafts are in Show Planner." in its task notes.
+- Regenerating a plan sends it back to draft; tasks from the last approval stay until he approves again.
+- `show_plan_context` gives Claude counts and player names only: no collector names or emails.
+
+## Verification
+- **Replica tests** (`drizzle/tests/0042_replica_setup.sql` + `0042_show_planner_tests.sql`): 9 groups, all pass (`replica_test_run.txt`): default and saved checklist, bad items refused, owner/mentor/stranger rights, table-shows-only, guard on research/status, direct insert refused, approve dates (14 days, night before, day after, two-day show, past dates → today), re-approve keeps done tasks, regenerate → draft, run caps, context excludes deleted/old/other users' sales and unverified collectors and has no emails, service-role functions not callable from the app.
+- **Plan clean-up** (`clean()` in `planner.ts`) checked with a local script: unknown URLs lose their link and become unsure, bad days default to the night before, empty timeline is refused, checklist additions go under "This show" unless they name an existing group.
+- **Type check:** clean (`tsc.txt`). **Build:** passes (`build.txt`). **Lint:** 0 errors, 0 warnings in the new files. (The nav files keep their pre-existing design-lint errors; this change adds none.)
+- **Mobile (390px, mocked data layer):** `planner_list_390.png`, `planner_questions_390.png`, `plan_top_390.png`, `plan_giveaway_390.png`, `plan_posts_390.png`. The plan in the screenshots is sample content, not a real AI run.
+- **Not yet verified:** a live AI run. It needs the function deployed with `ANTHROPIC_API_KEY` (already set for `read-card`). First run should be on the test account with a real show.
+
+## Release (each step with Scott's OK)
+1. Apply `0042_show_planner.sql` (Supabase SQL editor or connector).
+2. Deploy the `show-plan` edge function (uses the existing `ANTHROPIC_API_KEY` secret).
+3. Test on the Netlify branch preview: add a TABLE show on the test account, build a plan, approve, check To Do.
+4. Merge to main; Netlify publishes.
+5. Colton builds the plan for his January show once it is in Website → Shows.

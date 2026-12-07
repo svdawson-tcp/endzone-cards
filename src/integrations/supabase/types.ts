@@ -810,6 +810,108 @@ export type Database = {
           },
         ]
       }
+      show_checklists: {
+        Row: {
+          items: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          items: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          items?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      show_plan_runs: {
+        Row: {
+          created_at: string
+          error: string | null
+          id: string
+          input_tokens: number | null
+          model: string | null
+          ok: boolean | null
+          output_tokens: number | null
+          user_id: string
+          web_searches: number | null
+          website_show_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          ok?: boolean | null
+          output_tokens?: number | null
+          user_id: string
+          web_searches?: number | null
+          website_show_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          ok?: boolean | null
+          output_tokens?: number | null
+          user_id?: string
+          web_searches?: number | null
+          website_show_id?: string | null
+        }
+        Relationships: []
+      }
+      show_plans: {
+        Row: {
+          answers: Json
+          approved_at: string | null
+          created_at: string
+          generated_at: string | null
+          id: string
+          plan: Json | null
+          research: Json | null
+          sources: Json
+          status: string
+          updated_at: string
+          user_id: string
+          website_show_id: string
+        }
+        Insert: {
+          answers?: Json
+          approved_at?: string | null
+          created_at?: string
+          generated_at?: string | null
+          id?: string
+          plan?: Json | null
+          research?: Json | null
+          sources?: Json
+          status?: string
+          updated_at?: string
+          user_id: string
+          website_show_id: string
+        }
+        Update: {
+          answers?: Json
+          approved_at?: string | null
+          created_at?: string
+          generated_at?: string | null
+          id?: string
+          plan?: Json | null
+          research?: Json | null
+          sources?: Json
+          status?: string
+          updated_at?: string
+          user_id?: string
+          website_show_id?: string
+        }
+        Relationships: []
+      }
       shows: {
         Row: {
           booth_number: string | null
@@ -860,6 +962,7 @@ export type Database = {
           due_date: string | null
           id: string
           notes: string | null
+          show_plan_id: string | null
           title: string
           updated_at: string
           urgent: boolean
@@ -872,6 +975,7 @@ export type Database = {
           due_date?: string | null
           id?: string
           notes?: string | null
+          show_plan_id?: string | null
           title: string
           updated_at?: string
           urgent?: boolean
@@ -884,6 +988,7 @@ export type Database = {
           due_date?: string | null
           id?: string
           notes?: string | null
+          show_plan_id?: string | null
           title?: string
           updated_at?: string
           urgent?: boolean
@@ -1941,6 +2046,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_show_plan: {
+        Args: { p_content: Json; p_plan: string }
+        Returns: number
+      }
       checkup_done: {
         Args: { p_period: string; p_user_id: string }
         Returns: boolean
@@ -2069,6 +2178,8 @@ export type Database = {
         Args: { p_today?: string; p_user_id: string }
         Returns: Json
       }
+      get_show_checklist: { Args: { p_user_id: string }; Returns: Json }
+      set_show_plan_answers: { Args: { p_answers: Json; p_show: string }; Returns: string }
       get_todo: { Args: { p_today?: string; p_user_id: string }; Returns: Json }
       get_web_stadiums: {
         Args: never

@@ -41,6 +41,8 @@ import Offers from "./pages/Offers";
 import Todo from "./pages/Todo";
 import Checkup from "./pages/Checkup";
 import Trips from "./pages/Trips";
+import ShowPlanner from "./pages/ShowPlanner";
+import ShowPlan from "./pages/ShowPlan";
 import Sellers from "./pages/Sellers";
 import WebOrders from "./pages/WebOrders";
 import WebsiteLists from "./pages/WebsiteLists";
@@ -103,6 +105,8 @@ const App = () => (
           <Route path="/glossary" element={<ProtectedRoute><AuthenticatedLayout><Glossary /></AuthenticatedLayout></ProtectedRoute>} />
           <Route path="/todo" element={<ProtectedRoute><AuthenticatedLayout><Todo /></AuthenticatedLayout></ProtectedRoute>} />
           <Route path="/checkup/:period" element={<ProtectedRoute><AuthenticatedLayout><Checkup /></AuthenticatedLayout></ProtectedRoute>} />
+          <Route path="/show-planner" element={<ProtectedRoute><AuthenticatedLayout><ShowPlanner /></AuthenticatedLayout></ProtectedRoute>} />
+          <Route path="/show-planner/:showId" element={<ProtectedRoute><AuthenticatedLayout><ShowPlan /></AuthenticatedLayout></ProtectedRoute>} />
           <Route path="/trips" element={<ProtectedRoute><AuthenticatedLayout><Trips /></AuthenticatedLayout></ProtectedRoute>} />
           <Route path="/offers" element={<ProtectedRoute><AuthenticatedLayout><Offers /></AuthenticatedLayout></ProtectedRoute>} />
           <Route path="/sellers" element={<ProtectedRoute><AuthenticatedLayout><Sellers /></AuthenticatedLayout></ProtectedRoute>} />
