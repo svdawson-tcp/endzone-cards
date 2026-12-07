@@ -30,7 +30,7 @@
 
 ## Release (each step with Scott's OK)
 1. ✅ 6 Dec 2026 ~9:00 pm ET, with Scott's OK: 0042 applied to production (EndZone project) through the Supabase connector, plus two follow-ups now in the same file (section 7): removed the INSERT grant on `show_plans` from signed-in users (RLS already blocked it) and pinned `search_path` on the two helper functions after the security advisor flagged them. Checked: RLS on all three tables, `tasks.show_plan_id` present, default checklist has 21 items, the service-role functions can't be called by signed-in users or anon, anon can't read plans. The remaining new advisor notes (`approve_show_plan` and `set_show_plan_answers` callable by signed-in users) are intended: both check the caller is the show's owner, like `complete_checkup`. Existing data untouched (0 plans, existing tasks unchanged).
-2. Deploy the `show-plan` edge function (uses the existing `ANTHROPIC_API_KEY` secret).
+2. ✅ 6 Dec 2026 ~9:05 pm ET, with Scott's OK: `show-plan` deployed (version 1, ACTIVE), same settings as the other EndZone functions (JWT check off at the gateway; the function checks the signed-in user itself). It now carries its own small `http.ts` (CORS, JSON replies, service client) instead of importing from `read-card`, so it deploys on its own. Uses the existing `ANTHROPIC_API_KEY` secret. A live call couldn't be made from this workspace (outbound network is restricted), so the first real run is step 3.
 3. Test on the Netlify branch preview: add a TABLE show on the test account, build a plan, approve, check To Do.
 4. Merge to main; Netlify publishes.
 5. Colton builds the plan for his January show once it is in Website → Shows.

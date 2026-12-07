@@ -6,7 +6,7 @@
 //
 // Only the show's owner can build a plan (the mentor reads plans in the app). Every run is logged in
 // show_plan_runs through claim_show_plan_run(), which also enforces the caps. Secrets: ANTHROPIC_API_KEY.
-import { adminClient, cors, json } from "../read-card/card_reader.ts";
+import { adminClient, cors, json } from "./http.ts";
 import { buildPlan, type Context, MODEL, MONTH_CAP, research, SHOW_DAY_CAP, type Usage } from "./planner.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
