@@ -15,6 +15,69 @@ type Order = {
   discount_code?: string | null;
 };
 
+// Stripe Checkout takes at most 100 line items. Up to that, one line per card (as before). Past it (orders of
+// 101–250 cards, 0043), cards that cost the same are put on one line with a quantity ("12 cards at $3.00"),
+// and the card names go in that line's description. The total is unchanged; the full card list stays in the
+// order, EndZone and the emails.
+export const STRIPE_MAX_LINES = 100;
+// deno-lint-ignore no-explicit-any
+type Line = any;
+
+export function lineItems(items: Item[], discountCode: string | null): Line[] {
+  const cents = (it: Item) => Math.round((Number(it.price) - Number(it.discount ?? 0)) * 100);
+  if (items.length <= STRIPE_MAX_LINES) {
+    return items.map((it) => ({
+      quantity: 1,
+      price_data: {
+        currency: "usd",
+        unit_amount: cents(it),
+        product_data: {
+          name: it.description.slice(0, 250),
+          ...(it.deal_free
+            ? { description: `FREE with the Bargain Bin deal (was $${Number(it.price).toFixed(2)})` }
+            : it.offer_id
+            ? { description: "Your accepted offer price" }
+            : Number(it.discount ?? 0) > 0 && discountCode
+            ? { description: `$${Number(it.price).toFixed(2)}, less $${Number(it.discount).toFixed(2)} with code ${discountCode}` }
+            : {}),
+          ...(it.show_cards?.photo_front_url ? { images: [it.show_cards.photo_front_url] } : {}),
+        },
+      },
+    }));
+  }
+  const names = (list: Item[]) => {
+    const all = list.map((it) => it.description).join(" · ");
+    return all.length > 480 ? all.slice(0, 477) + "…" : all;
+  };
+  const groups = new Map<string, Item[]>();
+  for (const it of items) {
+    const key = it.deal_free ? `free:${cents(it)}` : it.offer_id ? `offer:${cents(it)}` : `card:${cents(it)}`;
+    groups.set(key, [...(groups.get(key) ?? []), it]);
+  }
+  const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+  if (groups.size <= STRIPE_MAX_LINES) {
+    return [...groups.entries()].map(([key, list]) => {
+      const each = cents(list[0]);
+      const n = list.length;
+      const name = key.startsWith("free:")
+        ? `${n} FREE card${n === 1 ? "" : "s"} with the Bargain Bin deal`
+        : key.startsWith("offer:")
+        ? `${n} card${n === 1 ? "" : "s"} at your accepted offer price of ${money(each)}`
+        : `${n} card${n === 1 ? "" : "s"} at ${money(each)}${discountCode && list.some((it) => Number(it.discount ?? 0) > 0) ? ` (after code ${discountCode})` : ""}`;
+      return { quantity: n, price_data: { currency: "usd", unit_amount: each, product_data: { name, description: names(list) } } };
+    });
+  }
+  // Almost every card a different price: split the cards into up to 100 lines, each line's price the sum of its cards.
+  const size = Math.ceil(items.length / STRIPE_MAX_LINES);
+  const lines: Line[] = [];
+  for (let i = 0; i < items.length; i += size) {
+    const list = items.slice(i, i + size);
+    lines.push({ quantity: 1, price_data: { currency: "usd", unit_amount: list.reduce((t, it) => t + cents(it), 0),
+      product_data: { name: `Cards ${i + 1}–${i + list.length} of ${items.length}`, description: names(list) } } });
+  }
+  return lines;
+}
+
 /** Create the Stripe Checkout session for a pending order and remember its id on the order. */
 export async function createCheckoutSession(
   stripe: Stripe, admin: SupabaseClient, order: Order,
@@ -35,24 +98,7 @@ export async function createCheckoutSession(
     payment_method_types: ["card"], // no delayed methods (ACH etc.): payment must be final when the hold ends
     // A discount code lowers each card's price by its share (web_apply_discount) and a Bargain Bin deal card is $0
     // (web_apply_bin_deal); shipping is never discounted.
-    line_items: (items as unknown as Item[]).map((it) => ({
-      quantity: 1,
-      price_data: {
-        currency: "usd",
-        unit_amount: Math.round((Number(it.price) - Number(it.discount ?? 0)) * 100),
-        product_data: {
-          name: it.description.slice(0, 250),
-          ...(it.deal_free
-            ? { description: `FREE with the Bargain Bin deal (was $${Number(it.price).toFixed(2)})` }
-            : it.offer_id
-            ? { description: "Your accepted offer price" }
-            : Number(it.discount ?? 0) > 0 && order.discount_code
-            ? { description: `$${Number(it.price).toFixed(2)}, less $${Number(it.discount).toFixed(2)} with code ${order.discount_code}` }
-            : {}),
-          ...(it.show_cards?.photo_front_url ? { images: [it.show_cards.photo_front_url] } : {}),
-        },
-      },
-    })),
+    line_items: lineItems(items as unknown as Item[], order.discount_code ?? null),
     shipping_address_collection: { allowed_countries: ["US"] },
     shipping_options: [{
       shipping_rate_data: {

@@ -5,6 +5,7 @@ import { saveOrderSource } from "../_shop/source.ts";
 import { createCheckoutSession, stripeClient } from "../_shop/stripe.ts";
 import type Stripe from "npm:stripe@18.5.0";
 
+const MAX_CARDS = 250; // same limit in web_create_order / web_create_cart_order (0043)
 const CART_HOLD_MINUTES = 35; // Stripe session lasts 31–33 min; the hold outlasts it
 
 Deno.serve(async (req) => {
@@ -59,9 +60,18 @@ Deno.serve(async (req) => {
   const ids = Array.isArray(b?.card_ids) ? [...new Set(b!.card_ids as unknown[])] : [];
   // Accepted offers the buyer put in the cart (their pay-link tokens), paid at the offer price (0026).
   const offerTokens = Array.isArray(b?.offer_tokens) ? [...new Set(b!.offer_tokens as unknown[])] : [];
-  if ((!ids.length && !offerTokens.length) || ids.length + offerTokens.length > 50 || !ids.every(isUuid) ||
-      offerTokens.length > 30 || !offerTokens.every(isToken)) {
+  if (!ids.length && !offerTokens.length) {
     return fail(req, 400, "bad_request", "Your cart looks empty. Please refresh and try again.");
+  }
+  // Up to 250 cards per order (0043; was 50, which turned two big carts away on 8 Dec 2026 with the message above).
+  if (ids.length + offerTokens.length > MAX_CARDS) {
+    return fail(req, 400, "cart_too_large",
+      `Checkout takes up to ${MAX_CARDS} cards per order, and your cart has ${ids.length + offerTokens.length}. ` +
+      `Remove ${ids.length + offerTokens.length - MAX_CARDS} and check out, then add the rest in a second order. ` +
+      "Use the same email and address and the second order's shipping is refunded automatically.", { max_cards: MAX_CARDS });
+  }
+  if (!ids.every(isUuid) || offerTokens.length > 30 || !offerTokens.every(isToken)) {
+    return fail(req, 400, "bad_request", "Something in your cart didn't load right. Please refresh and try again.");
   }
 
   const admin = adminClient();
@@ -118,6 +128,10 @@ Deno.serve(async (req) => {
       const bad = new Set(detail.split(",").filter(isUuid));
       const { data: rows } = await admin.from("web_offers").select("id, pay_token").in("id", [...bad]);
       return offersUnavailable(req, (rows ?? []).map((r) => r.pay_token as string));
+    }
+    if (code === "CART_TOO_LARGE") {
+      return fail(req, 400, "cart_too_large", `Checkout takes up to ${MAX_CARDS} cards per order. Remove a few and try again.`,
+        { max_cards: MAX_CARDS });
     }
     if (code === "OFFERS_MIXED_EMAIL") {
       return fail(req, 400, "offers_mixed", "Offers made with different email addresses have to be paid separately.");
