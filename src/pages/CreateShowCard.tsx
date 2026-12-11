@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { useToast } from "@/hooks/use-toast";
 import { compressPhoto, validatePhotoFile } from "@/lib/photoCompression";
 import { uploadCardPhoto } from "@/lib/photoUpload";
@@ -223,12 +224,10 @@ export default function CreateShowCard() {
   const { data: knownTeams } = useQuery({
     queryKey: ["show-card-teams"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("show_cards")
-        .select("team")
-        .not("team", "is", null);
-      if (error) throw error;
-      return Array.from(new Set((data || []).map((r) => r.team as string))).sort();
+      const data = await fetchAllRows((from, to) =>
+        supabase.from("show_cards").select("team").not("team", "is", null).order("id", { ascending: true }).range(from, to),
+      );
+      return Array.from(new Set(data.map((r) => r.team as string))).sort();
     },
   });
 

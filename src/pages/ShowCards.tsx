@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { ImageIcon, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,18 +36,20 @@ const ShowCards = ({ bin = false }: { bin?: boolean }) => {
     queryFn: async () => {
       const userId = await getEffectiveUserId();
 
-      const { data, error } = await supabase
-        .from("show_cards")
-        .select(`
-          *,
-          lots!show_cards_lot_id_fkey(source),
-          transactions!left(transaction_date, revenue)
-        `)
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data || [];
+      // All of them, not just the first 1,000 (fetchAllRows pages past Supabase's row cap)
+      return fetchAllRows((from, to) =>
+        supabase
+          .from("show_cards")
+          .select(`
+            *,
+            lots!show_cards_lot_id_fkey(source),
+            transactions!left(transaction_date, revenue)
+          `)
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to),
+      );
     },
   });
 
