@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useMentorAccess } from "@/contexts/MentorAccessContext";
 import { useWebsiteSettings } from "@/hooks/useWebsiteSettings";
 import { HeadlinerEditor } from "@/components/website/HeadlinerEditor";
+import { FeaturedEditor } from "@/components/website/FeaturedEditor";
 import { TickerEditor } from "@/components/website/TickerEditor";
 import { HuntEditor } from "@/components/website/HuntEditor";
 import { VaultSummary } from "@/components/website/VaultSummary";
@@ -106,15 +107,19 @@ export default function WebsiteLists() {
         </div>
       ) : (
         <Tabs defaultValue="headliner" className="space-y-4">
-          <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-5">
+          <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-6">
             <TabsTrigger value="headliner" className="min-h-[44px]">Headliner</TabsTrigger>
+            <TabsTrigger value="featured" className="min-h-[44px]">Featured</TabsTrigger>
             <TabsTrigger value="wanted" className="min-h-[44px]">Most Wanted</TabsTrigger>
             <TabsTrigger value="shows" className="min-h-[44px]">Shows</TabsTrigger>
             <TabsTrigger value="ticker" className="min-h-[44px]">Ticker</TabsTrigger>
-            <TabsTrigger value="hunt" className="col-span-2 min-h-[44px] sm:col-span-1">Wanted Now</TabsTrigger>
+            <TabsTrigger value="hunt" className="min-h-[44px]">Wanted Now</TabsTrigger>
           </TabsList>
           <TabsContent value="headliner">
             <HeadlinerEditor ownerId={settings.owner_user_id} readOnly={isViewingAsMentor} />
+          </TabsContent>
+          <TabsContent value="featured">
+            <FeaturedEditor ownerId={settings.owner_user_id} readOnly={isViewingAsMentor} />
           </TabsContent>
           <TabsContent value="wanted">
             <WantedEditor ownerId={settings.owner_user_id} readOnly={isViewingAsMentor} />

@@ -725,6 +725,7 @@ export type Database = {
           team: string | null
           updated_at: string
           user_id: string
+          website_featured_at: string | null
           website_listed_at: string | null
           year: string | null
         }
@@ -754,6 +755,7 @@ export type Database = {
           team?: string | null
           updated_at?: string
           user_id: string
+          website_featured_at?: string | null
           website_listed_at?: string | null
           year?: string | null
         }
@@ -783,6 +785,7 @@ export type Database = {
           team?: string | null
           updated_at?: string
           user_id?: string
+          website_featured_at?: string | null
           website_listed_at?: string | null
           year?: string | null
         }
@@ -2154,6 +2157,7 @@ export type Database = {
           brand: string
           card_number: string
           condition: string
+          featured_at: string
           homefield: string
           id: string
           in_bin: boolean
