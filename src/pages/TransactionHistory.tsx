@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { format } from "date-fns";
 import { formatBusinessDate, toDateInputValue } from "@/lib/dateUtils";
 import { CASH_TYPE_LABELS } from "@/lib/moneyConstants";
@@ -150,39 +151,44 @@ export default function TransactionHistory() {
       const userId = await getEffectiveUserId();
 
       // Fetch sales transactions (exclude deleted)
-      const { data: salesData, error: salesError } = await supabase
-        .from("transactions")
-        .select(`
-          *,
-          shows(name),
-          lots(source),
-          show_cards(player_name, year)
-        `)
-        .eq("user_id", userId)
-        .or("deleted.is.null,deleted.eq.false")
-        .order("transaction_date", { ascending: false });
-
-      if (salesError) throw salesError;
+      // All of them, not just the first 1,000 (fetchAllRows pages past Supabase's row cap)
+      const salesData = await fetchAllRows((from, to) =>
+        supabase
+          .from("transactions")
+          .select(`
+            *,
+            shows(name),
+            lots(source),
+            show_cards(player_name, year)
+          `)
+          .eq("user_id", userId)
+          .or("deleted.is.null,deleted.eq.false")
+          .order("transaction_date", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to),
+      );
 
       // Fetch manual cash entries (exclude auto-generated ones)
-      const { data: cashData, error: cashError } = await supabase
-        .from("cash_transactions")
-        .select("*, cash_accounts(name)")
-        .eq("user_id", userId)
-        .in("transaction_type", [
-          "deposit",
-          "withdrawal",
-          "adjustment",
-          "owner_contribution",
-          "owner_draw",
-          "reimbursement",
-          "transfer",
-          "tax_payment",
-          "interest",
-        ])
-        .order("entry_date", { ascending: false });
-
-      if (cashError) throw cashError;
+      const cashData = await fetchAllRows((from, to) =>
+        supabase
+          .from("cash_transactions")
+          .select("*, cash_accounts(name)")
+          .eq("user_id", userId)
+          .in("transaction_type", [
+            "deposit",
+            "withdrawal",
+            "adjustment",
+            "owner_contribution",
+            "owner_draw",
+            "reimbursement",
+            "transfer",
+            "tax_payment",
+            "interest",
+          ])
+          .order("entry_date", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to),
+      );
 
       // A transfer is two rows; show it once, from → to
       const cashRows = (cashData || []) as any[];
