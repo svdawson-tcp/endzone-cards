@@ -32,10 +32,11 @@
 - **Email:** `monday_email_390.png` — the real `digest()` rendered with the plays the database test returned; score and fast-seller numbers in the picture are sample values.
 - **Not yet verified:** the sheet in the real app after a real save (needs the branch preview + migration), and a real Monday send.
 
-## Release (each step with Scott's OK)
-1. Apply 0045 to production (Supabase connector).
-2. Deploy `todo-email` (same settings as before). The hourly cron is unchanged; the first Game Plan goes Monday ~7:31 am ET. If 0045 is live before Sunday 6 pm, no Sunday digest goes out that week (by design).
-3. Check on the branch deploy preview at phone width with Colton's flow on Scott's test account.
-4. Merge; Netlify publishes.
+## Release (Scott, 12 Dec 2026 ~6:10 pm ET: "Colton should test" — release so Colton tests in his normal app)
+1. ✅ ~6:12 pm ET: 0045 applied to production (connector, migration `0045_workflow_nudges`; same text as tested except the two links). Checked: upkeep items for Colton (Got Cards? seller, 3 orders to ship, Headliner, Most Wanted, Harrisburg City plan), `nudge_log` empty, headliner date stamped, anon can't call `get_nudges`. New advisor notes only for `get_nudges` / `nudge_act` callable by signed-in users (intended: both act only for `auth.uid()`).
+2. ✅ ~6:13 pm ET: `todo-email` deployed (version 2, JWT check off as before, with the repo's `_shop/shared.ts` → sends from mail.cssportscards.com). No Sunday digest on 13 Dec; first Game Plan Monday 14 Dec ~7:31 am ET.
+   - Until the app is merged, the live app shows the new To Do items with the default icon and no button (checked: TodoList falls back to CalendarClock), and no quick questions yet.
+3. Skipped: Scott chose Colton's own testing over a preview check.
+4. Merge PR #7 → Netlify publishes. (Waiting: the merge was held for Scott's explicit OK.)
 5. Short email to Colton: what he'll see and that every question can be skipped.
 6. Review adoption in 30 days from `nudge_log` (shown / done / skip per question).
