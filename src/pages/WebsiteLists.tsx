@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { CalendarCheck, Check, ExternalLink, Loader2, Pencil, Plus, Star, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useAskNudges } from "@/components/nudges/NudgeProvider";
+
+const WEBSITE_TABS = ["headliner", "featured", "wanted", "shows", "ticker", "hunt"];
 import { useMentorAccess } from "@/contexts/MentorAccessContext";
 import { useWebsiteSettings } from "@/hooks/useWebsiteSettings";
 import { HeadlinerEditor } from "@/components/website/HeadlinerEditor";
@@ -87,6 +90,9 @@ function errorText(error: unknown): string {
 }
 
 export default function WebsiteLists() {
+  // ?tab=featured etc. opens that tab (links from the Monday email and To Do, 0045)
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
   const { data: settings, isLoading } = useWebsiteSettings();
   const { isViewingAsMentor } = useMentorAccess();
 
@@ -106,7 +112,7 @@ export default function WebsiteLists() {
           This account doesn't run the website.
         </div>
       ) : (
-        <Tabs defaultValue="headliner" className="space-y-4">
+        <Tabs defaultValue={tabParam && WEBSITE_TABS.includes(tabParam) ? tabParam : "headliner"} className="space-y-4">
           <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-6">
             <TabsTrigger value="headliner" className="min-h-[44px]">Headliner</TabsTrigger>
             <TabsTrigger value="featured" className="min-h-[44px]">Featured</TabsTrigger>
@@ -494,6 +500,7 @@ const KIND_LABEL: Record<ShowKind, [string, string]> = {
 function ShowsEditor({ ownerId, readOnly }: { ownerId: string; readOnly: boolean }) {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const askNudges = useAskNudges();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<ShowForm>(EMPTY_SHOW);
   const [saving, setSaving] = useState(false);
@@ -528,6 +535,8 @@ function ShowsEditor({ ownerId, readOnly }: { ownerId: string; readOnly: boolean
     }
     queryClient.invalidateQueries({ queryKey: ["websiteShows"] });
     toast({ title: ids.length === 1 ? "Show added to the site" : `${ids.length} shows added to the site` });
+    // 0045: approving a TABLE show offers to plan it now (the database checks the kind and that there's no plan)
+    if (ids.length === 1) askNudges("show_saved", ids[0]);
   };
 
   const save = async () => {
@@ -557,13 +566,15 @@ function ShowsEditor({ ownerId, readOnly }: { ownerId: string; readOnly: boolean
     };
     setSaving(true);
     try {
-      const { error } = form.id
-        ? await supabase.from("website_shows").update(row).eq("id", form.id)
-        : await supabase.from("website_shows").insert({ ...row, user_id: ownerId });
+      const { data: saved, error } = form.id
+        ? await supabase.from("website_shows").update(row).eq("id", form.id).select("id").maybeSingle()
+        : await supabase.from("website_shows").insert({ ...row, user_id: ownerId }).select("id").maybeSingle();
       if (error) throw error;
       queryClient.invalidateQueries({ queryKey: ["websiteShows"] });
       toast({ title: form.id ? "Show updated" : "Show added" });
       setForm(EMPTY_SHOW);
+      // 0045: a TABLE show with no plan → "Plan it now?" (Colton, 12 Dec: open the Show Planner right then)
+      if (row.kind === "table") askNudges("show_saved", saved?.id);
     } catch (e) {
       toast({ title: "Couldn't save show", description: errorText(e), variant: "destructive" });
     } finally {

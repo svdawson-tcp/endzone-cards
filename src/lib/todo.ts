@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 export type TodoItem = {
   key: string;
   period: string;
-  kind: "setup" | "tax_transfer" | "estimated_tax" | "reconcile" | "info" | "checkup" | "trip" | "task";
+  kind: "setup" | "tax_transfer" | "estimated_tax" | "reconcile" | "info" | "checkup" | "trip" | "task" | "upkeep";
   tier: "now" | "week" | "later";
   title: string;
   body: string;
@@ -18,6 +18,9 @@ export type TodoItem = {
   urgent?: boolean;
   created_by?: string;
   added_by_mentor?: boolean;
+  /** upkeep (0045): where the item's button goes, and its label */
+  link?: string;
+  action?: string;
   /** a combined bank-check card: the reminder keys it stands for */
   keys?: string[];
 };

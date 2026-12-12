@@ -999,6 +999,33 @@ export type Database = {
         }
         Relationships: []
       }
+      nudge_log: {
+        Row: {
+          nudge: string
+          outcome: string | null
+          outcome_at: string | null
+          ref: string
+          shown_at: string
+          user_id: string
+        }
+        Insert: {
+          nudge: string
+          outcome?: string | null
+          outcome_at?: string | null
+          ref: string
+          shown_at?: string
+          user_id: string
+        }
+        Update: {
+          nudge?: string
+          outcome?: string | null
+          outcome_at?: string | null
+          ref?: string
+          shown_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       todo_email_log: {
         Row: {
           created_at: string
@@ -1006,6 +1033,7 @@ export type Database = {
           kind: string
           period_key: string
           status: string
+          tip: string | null
           user_id: string
         }
         Insert: {
@@ -1014,6 +1042,7 @@ export type Database = {
           kind: string
           period_key: string
           status: string
+          tip?: string | null
           user_id: string
         }
         Update: {
@@ -1022,6 +1051,7 @@ export type Database = {
           kind?: string
           period_key?: string
           status?: string
+          tip?: string | null
           user_id?: string
         }
         Relationships: []
@@ -1533,6 +1563,7 @@ export type Database = {
           stripe_session_id: string | null
           subtotal: number
           total: number
+          thanks_card_at: string | null
           tracking_number: string | null
           updated_at: string
           user_id: string
@@ -1574,6 +1605,7 @@ export type Database = {
           stripe_session_id?: string | null
           subtotal: number
           total: number
+          thanks_card_at?: string | null
           tracking_number?: string | null
           updated_at?: string
           user_id: string
@@ -1615,6 +1647,7 @@ export type Database = {
           stripe_session_id?: string | null
           subtotal?: number
           total?: number
+          thanks_card_at?: string | null
           tracking_number?: string | null
           updated_at?: string
           user_id?: string
@@ -1913,6 +1946,7 @@ export type Database = {
           bonus_card_min: number | null
           headliner_card_id: string | null
           headliner_note: string | null
+          headliner_set_at: string | null
           hold_minutes: number
           id: boolean
           offer_floor_pct: number
@@ -1926,6 +1960,7 @@ export type Database = {
           bonus_card_min?: number | null
           headliner_card_id?: string | null
           headliner_note?: string | null
+          headliner_set_at?: string | null
           hold_minutes?: number
           id?: boolean
           offer_floor_pct?: number
@@ -1939,6 +1974,7 @@ export type Database = {
           bonus_card_min?: number | null
           headliner_card_id?: string | null
           headliner_note?: string | null
+          headliner_set_at?: string | null
           hold_minutes?: number
           id?: boolean
           offer_floor_pct?: number
@@ -2185,6 +2221,19 @@ export type Database = {
       get_show_checklist: { Args: { p_user_id: string }; Returns: Json }
       set_show_plan_answers: { Args: { p_answers: Json; p_show: string }; Returns: string }
       get_todo: { Args: { p_today?: string; p_user_id: string }; Returns: Json }
+      get_nudges: { Args: { p_event: string; p_ref: string }; Returns: Json }
+      nudge_act: {
+        Args: {
+          p_card?: string
+          p_note?: string
+          p_nudge: string
+          p_outcome: string
+          p_position?: string
+          p_ref: string
+          p_sport?: string
+        }
+        Returns: Json
+      }
       get_web_stadiums: {
         Args: never
         Returns: {
@@ -2267,6 +2316,7 @@ export type Database = {
           p_kind: string
           p_period_key: string
           p_status: string
+          p_tip?: string
           p_user_id: string
         }
         Returns: boolean

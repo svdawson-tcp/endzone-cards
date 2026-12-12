@@ -47,6 +47,7 @@ import Sellers from "./pages/Sellers";
 import WebOrders from "./pages/WebOrders";
 import WebsiteLists from "./pages/WebsiteLists";
 import { MentorAccessProvider } from "./contexts/MentorAccessContext";
+import { NudgeProvider } from "./components/nudges/NudgeProvider";
 
 const queryClient = new QueryClient();
 
@@ -68,6 +69,7 @@ const App = () => (
       <BrowserRouter>
         <MentorAccessProvider>
           <ScrollToTop />
+          <NudgeProvider>
           <Routes>
           <Route path="/" element={<AuthRedirect />} />
           <Route path="/auth" element={<Auth />} />
@@ -115,6 +117,7 @@ const App = () => (
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
           </Routes>
+          </NudgeProvider>
         </MentorAccessProvider>
       </BrowserRouter>
     </TooltipProvider>

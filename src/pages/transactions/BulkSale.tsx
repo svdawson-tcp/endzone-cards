@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useAskNudges } from "@/components/nudges/NudgeProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,6 +30,7 @@ import { parseAmount } from "@/lib/numericUtils";
 export default function BulkSale() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const askNudges = useAskNudges();
   const queryClient = useQueryClient();
 
   const [selectedLotId, setSelectedLotId] = useState<string>("");
@@ -113,7 +115,7 @@ export default function BulkSale() {
       if (error) throw error;
       return data;
     },
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       writeLastSalesChannel(salesChannel);
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["active-lots"] });
@@ -127,6 +129,8 @@ export default function BulkSale() {
       });
 
       navigate("/lots");
+      // 0045: welcome card for a new show / in-person / Facebook buyer.
+      askNudges("sale_saved", saved?.[0]?.id);
     },
     onError: (error: any) => {
       toast({

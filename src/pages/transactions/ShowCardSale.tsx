@@ -3,6 +3,7 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useAskNudges } from "@/components/nudges/NudgeProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -50,6 +51,7 @@ export default function ShowCardSale() {
   const { id } = useParams();
   const location = useLocation();
   const { toast } = useToast();
+  const askNudges = useAskNudges();
   const queryClient = useQueryClient();
 
   const [salePrice, setSalePrice] = useState<string>("");
@@ -158,7 +160,7 @@ export default function ShowCardSale() {
 
       return transaction;
     },
-    onSuccess: () => {
+    onSuccess: (transaction) => {
       writeLastSalesChannel(salesChannel);
       toast({
         title: "Sale recorded!",
@@ -174,6 +176,8 @@ export default function ShowCardSale() {
       queryClient.invalidateQueries({ queryKey: ["expenseSummary"] });
       
       navigate((showCard as any)?.in_bargain_bin ? "/bargain-bin" : "/show-cards");
+      // 0045: replacement picks if the Headliner/a Featured card sold, welcome card for a new buyer, Most Wanted.
+      askNudges("sale_saved", transaction?.id);
     },
     onError: (error: any) => {
       toast({

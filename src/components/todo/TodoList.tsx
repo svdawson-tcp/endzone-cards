@@ -14,7 +14,7 @@ import { formatBusinessDate, toLocalDateString } from "@/lib/dateUtils";
 import type { TodoItem, TripPrefill } from "@/lib/todo";
 import { addDays } from "date-fns";
 import {
-  AlertTriangle, CalendarClock, Car, CheckCircle2, ClipboardCheck, Info, Landmark, ListTodo, Scale, Send, Settings2,
+  AlertTriangle, CalendarClock, Car, CheckCircle2, ClipboardCheck, Info, Landmark, ListTodo, Scale, Send, Settings2, Store,
 } from "lucide-react";
 
 const ICONS = {
@@ -26,6 +26,7 @@ const ICONS = {
   checkup: ClipboardCheck,
   trip: Car,
   task: ListTodo,
+  upkeep: Store,
 } as const;
 
 /** The signed-in person (Colton, or Scott in mentor view) — needed to know which tasks Scott may edit. */
@@ -105,6 +106,10 @@ export function TodoList({ items }: { items: TodoItem[] }) {
         return { label: "Log the drive", onClick: () => setTripPrefill({ ...r.trip, prompt_key: r.key }) };
       case "task":
         return { label: "Done", onClick: () => r.task_id && doneMutation.mutate(r.task_id) };
+      case "upkeep":
+        // 0045: orders to ship, Got Cards? replies, offers, Headliner, a TABLE show to plan, Most Wanted.
+        // Each clears itself once it's done; "Remind me in 3 days" snoozes it.
+        return r.link ? { label: r.action || "Open", onClick: () => navigate(r.link!) } : null;
       default:
         return null;
     }

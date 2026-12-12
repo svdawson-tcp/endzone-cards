@@ -41,7 +41,7 @@ export default function Todo() {
       if (e) throw e;
     },
     onSuccess: (_d, on) => {
-      toast({ title: on ? "Sunday email is on" : "Sunday email is off" });
+      toast({ title: on ? "Monday email is on" : "Monday email is off" });
       queryClient.invalidateQueries({ queryKey: ["moneySettings"] });
     },
     onError: (e: Error) => toast({ title: "Could not change the email setting", description: e.message, variant: "destructive" }),
@@ -107,8 +107,8 @@ export default function Todo() {
       {!isViewingAsMentor && (
         <div className="night-game-card p-4 mt-8 flex items-center justify-between gap-4">
           <Label htmlFor="weekly-email" className="cursor-pointer text-foreground">
-            Sunday email with the week's list
-            <span className="block text-xs text-muted-foreground font-normal">Sent to colton@cssportscards.com about 6:30 pm. Urgent items are always emailed.</span>
+            Monday Game Plan email
+            <span className="block text-xs text-muted-foreground font-normal">This week's list, last week's numbers and a tip. Sent to colton@cssportscards.com about 7:30 am. Urgent items are always emailed.</span>
           </Label>
           <Switch id="weekly-email" checked={weeklyEmail} disabled={emailMutation.isPending} onCheckedChange={(v) => emailMutation.mutate(v)} />
         </div>
