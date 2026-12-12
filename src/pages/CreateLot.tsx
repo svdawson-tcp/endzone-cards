@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useAskNudges } from "@/components/nudges/NudgeProvider";
 import { Loader2, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,7 @@ import {
 export default function CreateLot() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const askNudges = useAskNudges();
   const { id } = useParams();
   const isEditMode = !!id;
   // "Mark bought" on EndZone → Sellers opens /lots/new?seller=<lead id> (0027).
@@ -241,8 +243,12 @@ export default function CreateLot() {
             });
           }
           navigate(`/sellers?lead=${sellerLead.id}`);
+          askNudges("lot_saved", lot.id); // 0045: Did you drive? (not for a shipped Got Cards? buy)
           return;
         }
+        navigate("/lots");
+        askNudges("lot_saved", lot?.id); // 0045: Did you drive? (not for show lots)
+        return;
       }
 
       navigate("/lots");

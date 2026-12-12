@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { useToast } from "@/hooks/use-toast";
+import { useAskNudges } from "@/components/nudges/NudgeProvider";
 import { compressPhoto, validatePhotoFile } from "@/lib/photoCompression";
 import { uploadCardPhoto } from "@/lib/photoUpload";
 import { Loader2, Info, Upload, X, Camera, ScanLine, Check, AlertTriangle, ShieldCheck } from "lucide-react";
@@ -63,6 +64,7 @@ type ReadState = "idle" | "reading" | "done" | "graded" | "not_card" | "limit" |
 export default function CreateShowCard() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const askNudges = useAskNudges();
   const { id } = useParams();
   const isEditMode = !!id;
   const [searchParams] = useSearchParams();
@@ -715,6 +717,7 @@ export default function CreateShowCard() {
         in_bargain_bin: inBin,
       };
 
+      let savedId: string | null = isEditMode ? id ?? null : null;
       if (isEditMode) {
         // Update existing show card
         const { error } = await supabase
@@ -730,14 +733,15 @@ export default function CreateShowCard() {
         });
       } else {
         // Create new show card
-        const { error } = await supabase.from("show_cards").insert({
+        const { data: created, error } = await supabase.from("show_cards").insert({
           ...cardData,
           user_id: user.id,
           lot_id: selectedLotId,
           status: "available",
-        });
+        }).select("id").single();
 
         if (error) throw error;
+        savedId = created?.id ?? null;
 
         toast({
           title: "Show card added!",
@@ -746,6 +750,8 @@ export default function CreateShowCard() {
       }
 
       navigate(homeRoute);
+      // 0045: Feature this card? / Make it the Weekly Headliner? — only when it applies, after the save.
+      askNudges("card_saved", savedId);
     } catch (error: any) {
       console.error(`${isEditMode ? "Update" : "Create"} show card error:`, error);
       toast({

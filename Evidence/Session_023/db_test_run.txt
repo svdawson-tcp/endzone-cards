@@ -1,0 +1,38 @@
+0045 database tests — 12 Dec 2026 ~6:40 pm ET
+Method: migration 0045 + drizzle/tests/0045_nudge_tests.sql sent as ONE call to the production EndZone database,
+ending in RAISE EXCEPTION so the whole call rolled back (probe beforehand: a multi-statement call ending in an error
+leaves nothing behind). Tests run as Colton (RLS role authenticated), as Scott (mentor), and as the email function.
+After the run: nudge_log absent, get_nudges absent, headliner_set_at column absent, headliner unchanged (Burrow),
+no "Cam Ward" on Most Wanted. Nothing was kept.
+
+First attempt stopped at T6: the chosen player (Travis Hunter) is already on Most Wanted once names are cleaned the
+Vault's way ("Travis Hunter RC Parallel Lot" = "Travis Hunter"), so correctly no question was shown. Test switched to
+Cam Ward (16 sold in 30 days, not on the list).
+
+PASS T1  $120 case card asks Feature + Headliner (headliner sold)            [Drake Maye 2024 Prizm Silver; "0 of 6 spots used"]
+PASS T2  same card again asks nothing
+PASS T3  $80 card right after: no Feature (<$100), Headliner waits a day
+PASS T4  sale of the Headliner offers 3 replacement picks                    [Wembanyama $575, Yamal $525, …]
+PASS T5  Cam Ward sale asks Most Wanted with clean name + Football positions [6 positions from Colton's list]
+PASS T6  Add to Most Wanted saves "Cam Ward" under existing "Quarterbacks" spelling
+PASS T7  after adding, the same sale asks nothing more
+PASS T8  Facebook sale: welcome card asked exactly when the buyer is new (repeat buyer → not asked)
+PASS T9  lot asks "Did you drive?" exactly when the To Do would               [destination prefilled from lot source]
+PASS T10 "No drive" also clears the To Do trip prompt
+PASS T11 TABLE show with no plan asks "Plan Harrisburg City Card Show now?"
+PASS T12 "Feature it" puts the card in Featured
+PASS T13 "Make it the Headliner" sets card, note (trimmed) and date
+PASS T14 answering a question that was never shown is refused (NUDGE_NOT_FOUND)
+PASS T15 a Bargain Bin card can't become the Headliner (CARD_NOT_ON_SHOP)
+PASS T16 the app can't write nudge_log directly (42501)
+PASS T17 To Do upkeep: "Reply to 1 Got Cards? seller", "Ship 3 website orders", "Plan Harrisburg City Card Show" (later tier)
+PASS T18 mentor saving / viewing gets no questions
+PASS T19 mentor can't answer Colton's questions
+PASS T20 mentor can read Colton's nudge log (adoption)
+PASS T21 Monday 7:40 am: Game Plan with score (Dec 7–13), tip, fast sellers, items incl. November checkup + tax transfer
+PASS T22 Monday 6:40 am: not yet
+PASS T23 Sunday evening: no digest any more
+PASS T24 a sent tip isn't repeated for 3 weeks
+PASS T25 editing the note (or the date) doesn't move the headliner date
+PASS T26 grants: anon can't call get_nudges/nudge_act; app can't call the email helpers
+26/26 pass

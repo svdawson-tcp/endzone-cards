@@ -134,6 +134,8 @@ export default function WebOrders() {
   const [tracking, setTracking] = useState("");
   // "Email the buyer that it shipped" — on by default; untick for local meetups.
   const [emailBuyer, setEmailBuyer] = useState(true);
+  // 0045 (Colton, 12 Dec 2026): "Thank-you card in the box?" check when marking shipped. Off until he ticks it.
+  const [thanksCard, setThanksCard] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
   // Collapsed by default so the list is easy to scan; tap an order to open it. A single order (?order=) opens on its own.
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
@@ -198,6 +200,7 @@ export default function WebOrders() {
     setShippingFor(order.id);
     setTracking(order.tracking_number || "");
     setEmailBuyer(true);
+    setThanksCard(false);
   };
 
   const saveShipping = async (order: OrderRow) => {
@@ -209,6 +212,7 @@ export default function WebOrders() {
           // Keep the original ship date when only the tracking number is being edited.
           shipped_at: order.shipped_at || new Date().toISOString(),
           tracking_number: tracking.trim() || null,
+          ...(!order.shipped_at && thanksCard ? { thanks_card_at: new Date().toISOString() } : {}),
         })
         .eq("id", order.id)
         .select("id");
@@ -567,6 +571,17 @@ export default function WebOrders() {
                               className="h-5 w-5 accent-primary"
                             />
                             Email the buyer that it shipped
+                          </label>
+                        )}
+                        {!order.shipped_at && (
+                          <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-foreground" data-testid="thanks-card">
+                            <input
+                              type="checkbox"
+                              checked={thanksCard}
+                              onChange={(e) => setThanksCard(e.target.checked)}
+                              className="h-5 w-5 accent-primary"
+                            />
+                            Thank-you card in the box (CSTHANKS10)
                           </label>
                         )}
                         <div className="grid grid-cols-2 gap-2">
