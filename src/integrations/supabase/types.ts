@@ -1944,6 +1944,9 @@ export type Database = {
         Row: {
           bin_deal_buy: number | null
           bonus_card_min: number | null
+          game_breakaway_on: boolean
+          game_higher_lower_on: boolean
+          game_pickem_on: boolean
           headliner_card_id: string | null
           headliner_note: string | null
           headliner_set_at: string | null
@@ -1958,6 +1961,9 @@ export type Database = {
         Insert: {
           bin_deal_buy?: number | null
           bonus_card_min?: number | null
+          game_breakaway_on?: boolean
+          game_higher_lower_on?: boolean
+          game_pickem_on?: boolean
           headliner_card_id?: string | null
           headliner_note?: string | null
           headliner_set_at?: string | null
@@ -1972,6 +1978,9 @@ export type Database = {
         Update: {
           bin_deal_buy?: number | null
           bonus_card_min?: number | null
+          game_breakaway_on?: boolean
+          game_higher_lower_on?: boolean
+          game_pickem_on?: boolean
           headliner_card_id?: string | null
           headliner_note?: string | null
           headliner_set_at?: string | null
@@ -2122,6 +2131,7 @@ export type Database = {
       }
       get_big_games: { Args: never; Returns: Json }
       get_big_games_admin: { Args: never; Returns: Json }
+      get_game_day_stats: { Args: { p_days?: number }; Returns: Json }
       get_buyer_kpis: {
         Args: { p_end?: string; p_start?: string; p_user_id: string }
         Returns: Json

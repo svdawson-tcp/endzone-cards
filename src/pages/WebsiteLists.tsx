@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAskNudges } from "@/components/nudges/NudgeProvider";
 
-const WEBSITE_TABS = ["headliner", "featured", "wanted", "shows", "ticker", "hunt"];
+const WEBSITE_TABS = ["headliner", "featured", "wanted", "shows", "ticker", "hunt", "games"];
 import { useMentorAccess } from "@/contexts/MentorAccessContext";
 import { useWebsiteSettings } from "@/hooks/useWebsiteSettings";
 import { HeadlinerEditor } from "@/components/website/HeadlinerEditor";
@@ -14,6 +14,7 @@ import { FeaturedEditor } from "@/components/website/FeaturedEditor";
 import { TickerEditor } from "@/components/website/TickerEditor";
 import { HuntEditor } from "@/components/website/HuntEditor";
 import { VaultSummary } from "@/components/website/VaultSummary";
+import { GameDayPanel } from "@/components/website/GameDayPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -113,13 +114,14 @@ export default function WebsiteLists() {
         </div>
       ) : (
         <Tabs defaultValue={tabParam && WEBSITE_TABS.includes(tabParam) ? tabParam : "headliner"} className="space-y-4">
-          <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-6">
+          <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4">
             <TabsTrigger value="headliner" className="min-h-[44px]">Headliner</TabsTrigger>
             <TabsTrigger value="featured" className="min-h-[44px]">Featured</TabsTrigger>
             <TabsTrigger value="wanted" className="min-h-[44px]">Most Wanted</TabsTrigger>
             <TabsTrigger value="shows" className="min-h-[44px]">Shows</TabsTrigger>
             <TabsTrigger value="ticker" className="min-h-[44px]">Ticker</TabsTrigger>
             <TabsTrigger value="hunt" className="min-h-[44px]">Wanted Now</TabsTrigger>
+            <TabsTrigger value="games" className="min-h-[44px]">Game Day</TabsTrigger>
           </TabsList>
           <TabsContent value="headliner">
             <HeadlinerEditor ownerId={settings.owner_user_id} readOnly={isViewingAsMentor} />
@@ -139,6 +141,9 @@ export default function WebsiteLists() {
           <TabsContent value="hunt">
             <VaultSummary />
             <HuntEditor ownerId={settings.owner_user_id} readOnly={isViewingAsMentor} />
+          </TabsContent>
+          <TabsContent value="games">
+            <GameDayPanel ownerId={settings.owner_user_id} readOnly={isViewingAsMentor} />
           </TabsContent>
         </Tabs>
       )}
