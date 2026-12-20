@@ -8,7 +8,7 @@ export function stripeClient(): Stripe | null {
   return key ? new Stripe(key, { apiVersion: "2025-08-27.basil" }) : null;
 }
 
-type Item = { price: number; discount: number | null; deal_free?: boolean | null; offer_id?: string | null; description: string; show_cards: { photo_front_url: string | null } | null };
+type Item = { price: number; discount: number | null; deal_free?: boolean | null; prize_free?: boolean | null; offer_id?: string | null; description: string; show_cards: { photo_front_url: string | null } | null };
 
 type Order = {
   id: string; order_number: string; shipping: number; hold_expires_at: string; stripe_session_id: string | null;
@@ -35,6 +35,10 @@ export function lineItems(items: Item[], discountCode: string | null): Line[] {
           name: it.description.slice(0, 250),
           ...(it.deal_free
             ? { description: `FREE with the Bargain Bin deal (was $${Number(it.price).toFixed(2)})` }
+            : it.prize_free
+            ? { description: cents(it) === 0
+                ? `FREE with your Game Day prize (was $${Number(it.price).toFixed(2)})`
+                : `$${Number(it.price).toFixed(2)}, less $${Number(it.discount).toFixed(2)} with your Game Day prize` }
             : it.offer_id
             ? { description: "Your accepted offer price" }
             : Number(it.discount ?? 0) > 0 && discountCode
@@ -51,7 +55,7 @@ export function lineItems(items: Item[], discountCode: string | null): Line[] {
   };
   const groups = new Map<string, Item[]>();
   for (const it of items) {
-    const key = it.deal_free ? `free:${cents(it)}` : it.offer_id ? `offer:${cents(it)}` : `card:${cents(it)}`;
+    const key = it.deal_free ? `free:${cents(it)}` : it.prize_free ? `prize:${cents(it)}` : it.offer_id ? `offer:${cents(it)}` : `card:${cents(it)}`;
     groups.set(key, [...(groups.get(key) ?? []), it]);
   }
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
@@ -61,6 +65,8 @@ export function lineItems(items: Item[], discountCode: string | null): Line[] {
       const n = list.length;
       const name = key.startsWith("free:")
         ? `${n} FREE card${n === 1 ? "" : "s"} with the Bargain Bin deal`
+        : key.startsWith("prize:")
+        ? (each === 0 ? "1 FREE card with your Game Day prize" : `1 card at ${money(each)} after your Game Day prize`)
         : key.startsWith("offer:")
         ? `${n} card${n === 1 ? "" : "s"} at your accepted offer price of ${money(each)}`
         : `${n} card${n === 1 ? "" : "s"} at ${money(each)}${discountCode && list.some((it) => Number(it.discount ?? 0) > 0) ? ` (after code ${discountCode})` : ""}`;
@@ -84,7 +90,7 @@ export async function createCheckoutSession(
   opts: { email?: string; cancelUrl: string; successUrl?: string; site?: string; shipLabel?: string },
 ): Promise<string> {
   const { data: items, error } = await admin.from("web_order_items")
-    .select("price, discount, deal_free, offer_id, description, show_cards(photo_front_url)").eq("order_id", order.id);
+    .select("price, discount, deal_free, prize_free, offer_id, description, show_cards(photo_front_url)").eq("order_id", order.id);
   if (error || !items?.length) throw new Error("Order has no items");
 
   // Stripe sessions must live 30 min–24 h. The hold always outlasts the session by a few minutes.

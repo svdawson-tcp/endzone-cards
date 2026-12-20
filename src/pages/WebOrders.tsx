@@ -52,6 +52,8 @@ type OrderRow = {
   shipping_refunded?: number | null;
   /** Discount code used at checkout (cards only), and how much it took off. */
   discount_code?: string | null;
+  prize_code?: string | null;
+  prize_discount?: number | null;
   discount?: number | null;
   /** Part of discount that is Bargain Bin deal cards (free); the rest is the code. */
   deal_discount?: number | null;
@@ -85,6 +87,7 @@ type OrderRow = {
     price: number;
     description: string;
     deal_free?: boolean | null;
+    prize_free?: boolean | null;
     show_cards: { photo_front_url: string | null } | null;
   }[];
 };
@@ -153,8 +156,8 @@ export default function WebOrders() {
       const BASE = `id, order_number, source, status, buyer_email, buyer_name, shipping_address, subtotal, shipping, total,
            stripe_fee, paid_at, shipped_at, tracking_number, problem_note, hold_expires_at, created_at,
            heard_from, first_referrer, utm_source,
-           web_order_items (id, price, deal_free, description, show_cards (photo_front_url))`;
-      const LINKS = `, shipping_refunded, discount_code, discount, deal_discount, bonus_card, refunded_amount, refunded_at,
+           web_order_items (id, price, deal_free, prize_free, description, show_cards (photo_front_url))`;
+      const LINKS = `, shipping_refunded, discount_code, prize_code, prize_discount, discount, deal_discount, bonus_card, refunded_amount, refunded_at,
            ship_link:web_ship_links!web_orders_ship_link_id_fkey (kind, customer_name,
              parent:web_orders!web_ship_links_order_id_fkey (order_number, shipping_address)),
            my_link:web_ship_links!web_ship_links_order_id_fkey (expires_at, closed_at,
@@ -473,6 +476,9 @@ export default function WebOrders() {
                         {item.deal_free && (
                           <span className="ml-2 rounded bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent">FREE · BIN DEAL</span>
                         )}
+                        {item.prize_free && (
+                          <span className="ml-2 rounded bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent">FREE · GAME DAY PRIZE</span>
+                        )}
                       </span>
                       <span className="text-sm font-semibold text-foreground">{formatMoney(item.price)}</span>
                     </div>
@@ -490,11 +496,17 @@ export default function WebOrders() {
                       <dd className="text-foreground">−{formatMoney(Number(order.deal_discount))}</dd>
                     </div>
                   )}
-                  {Number(order.discount ?? 0) - Number(order.deal_discount ?? 0) > 0.004 && (
+                  {Number(order.prize_discount ?? 0) > 0 && (
+                    <div className="flex justify-between">
+                      <dt className="text-muted-foreground">Game Day prize {order.prize_code} (free bin card)</dt>
+                      <dd className="text-foreground">−{formatMoney(Number(order.prize_discount))}</dd>
+                    </div>
+                  )}
+                  {Number(order.discount ?? 0) - Number(order.deal_discount ?? 0) - Number(order.prize_discount ?? 0) > 0.004 && (
                     <div className="flex justify-between">
                       <dt className="text-muted-foreground">Code {order.discount_code}</dt>
                       <dd className="text-foreground">
-                        −{formatMoney(Math.round((Number(order.discount) - Number(order.deal_discount ?? 0)) * 100) / 100)}
+                        −{formatMoney(Math.round((Number(order.discount) - Number(order.deal_discount ?? 0) - Number(order.prize_discount ?? 0)) * 100) / 100)}
                       </dd>
                     </div>
                   )}

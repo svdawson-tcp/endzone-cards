@@ -50,11 +50,16 @@ Deno.serve(async (req) => {
       return fail(req, 500, "server_error", "We couldn't check that code just now. Please try again.");
     }
     return json(req, 200, { valid: !!data?.valid, code: data?.code ?? null, percent: data?.percent ?? null,
-      message: data?.message ?? null });
+      kind: data?.kind ?? null, message: data?.message ?? null });
   }
   const code = typeof b?.code === "string" && b.code.trim() ? b.code.trim().slice(0, 40) : null;
   if (code && !isEmail(b?.email)) {
     return fail(req, 400, "code_email", "Enter the email you ordered with to use your code.");
+  }
+  // Game Day free-card prize (0046): its own field, so it can go with a % code. Same email as the code.
+  const prizeCode = typeof b?.prize_code === "string" && b.prize_code.trim() ? b.prize_code.trim().slice(0, 40) : null;
+  if (prizeCode && !isEmail(b?.email)) {
+    return fail(req, 400, "code_email", "Enter the email your prize was sent to.");
   }
 
   const ids = Array.isArray(b?.card_ids) ? [...new Set(b!.card_ids as unknown[])] : [];
@@ -95,7 +100,7 @@ Deno.serve(async (req) => {
       return fail(req, 400, "offers_mixed", "Offers made with different email addresses have to be paid separately.");
     }
     offerEmail = [...emails][0];
-    if (code && String(b!.email).trim().toLowerCase() !== offerEmail) {
+    if ((code || prizeCode) && String(b!.email).trim().toLowerCase() !== offerEmail) {
       return fail(req, 400, "code_email", `Your offers went to ${offerEmail}. Use that email with your code.`);
     }
     offerIds = (offers ?? []).map((o) => o.id as string);
@@ -176,6 +181,23 @@ Deno.serve(async (req) => {
   // Discount code (after free shipping and the bin deal, so the order total ends up right). If the code doesn't apply,
   // stop and say why rather than quietly charging full price. The email is locked in Stripe.
   let email: string | undefined = offerEmail; // offers: pay with the email they went to
+
+  // Game Day free card (0046): after the bin deal, before any % code. If it doesn't apply, stop and say why.
+  if (prizeCode) {
+    const { data: fc, error: fcErr } = await admin.rpc("web_apply_game_free_card", {
+      p_order_id: order.id, p_code: prizeCode, p_email: String(b!.email).trim(),
+    });
+    if (fcErr || !fc?.applied) {
+      if (fcErr) console.error("web_apply_game_free_card failed", fcErr);
+      await admin.rpc("web_release_order", { p_order_id: order.id, p_status: "canceled" });
+      return fail(req, 400, "prize_invalid",
+        fc?.message ?? "We couldn't apply your free card just now. Please try again.");
+    }
+    const { data: fresh } = await admin.from("web_orders").select("*").eq("id", order.id).single();
+    if (fresh) current = fresh;
+    email = String(b!.email).trim().toLowerCase();
+  }
+
   if (code) {
     const { data: disc, error: discErr } = await admin.rpc("web_apply_discount", {
       p_order_id: order.id, p_code: code, p_email: String(b!.email).trim(),

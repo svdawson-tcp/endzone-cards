@@ -216,13 +216,13 @@ async function sendOrderEmailsOnce(admin: any, orderId: string): Promise<boolean
   const o = claimed[0];
   try {
     const { data: items } = await admin.from("web_order_items")
-      .select("price, deal_free, description, show_cards(photo_front_url)").eq("order_id", o.id);
+      .select("price, deal_free, prize_free, discount, description, show_cards(photo_front_url)").eq("order_id", o.id);
     const a = o.shipping_address ?? {};
     const addr = [a.name, a.line1, a.line2, [a.city, a.state].filter(Boolean).join(", ") + " " + (a.postal_code ?? "")]
       .filter((s: string) => s && s.trim()).map(esc).join("<br>");
-    const rows = (items ?? []).map((it: { price: number; deal_free?: boolean; description: string; show_cards: { photo_front_url: string | null } | null }) =>
+    const rows = (items ?? []).map((it: { price: number; deal_free?: boolean; prize_free?: boolean; discount?: number; description: string; show_cards: { photo_front_url: string | null } | null }) =>
       `<tr><td style="padding:6px 10px 6px 0">${it.show_cards?.photo_front_url ? `<img src="${esc(it.show_cards.photo_front_url)}" width="48" style="border-radius:4px">` : ""}</td>
-<td style="padding:6px 12px 6px 0">${esc(it.description)}${it.deal_free ? ` <strong style="color:#0f5f59">FREE (Bargain Bin deal)</strong>` : ""}</td><td style="padding:6px 0;text-align:right">${money(it.price)}</td></tr>`).join("");
+<td style="padding:6px 12px 6px 0">${esc(it.description)}${it.deal_free ? ` <strong style="color:#0f5f59">FREE (Bargain Bin deal)</strong>` : it.prize_free ? ` <strong style="color:#0f5f59">${Number(it.discount) >= Number(it.price) ? "FREE" : money(Number(it.discount)) + " off"} (Game Day prize)</strong>` : ""}</td><td style="padding:6px 0;text-align:right">${money(it.price)}</td></tr>`).join("");
     // Combined shipping: which order/stack this one ships with, and the link to offer the buyer.
     let shipsWith: string | null = null;
     let otherAddress = false;
@@ -261,10 +261,13 @@ ${button(`${SITE}/shop?ship=${link.token}`, "ADD TO MY ORDER, SHIP FREE", "#1FA3
     const refunded = o.shipping_refunded ? Number(o.shipping_refunded) : 0;
     // Bargain Bin deal (free cards) and code discount are shown separately; o.discount is their sum.
     const dealAmt = Number(o.deal_discount ?? 0);
-    const codeAmt = Math.round((Number(o.discount) - dealAmt) * 100) / 100;
+    const prizeAmt = Number(o.prize_discount ?? 0); // Game Day free card (0046)
+    const codeAmt = Math.round((Number(o.discount) - dealAmt - prizeAmt) * 100) / 100;
     const freeCount = (items ?? []).filter((it: { deal_free?: boolean }) => it.deal_free).length;
     const discountRow = (dealAmt > 0
       ? `<tr><td></td><td style="padding:6px 12px 0 0;color:#0f5f59">Bargain Bin deal: ${freeCount} free card${freeCount === 1 ? "" : "s"}</td><td style="text-align:right;color:#0f5f59">−${money(dealAmt)}</td></tr>`
+      : "") + (prizeAmt > 0
+      ? `<tr><td></td><td style="padding:6px 12px 0 0;color:#0f5f59">Game Day prize: free Bargain Bin card</td><td style="text-align:right;color:#0f5f59">−${money(prizeAmt)}</td></tr>`
       : "") + (codeAmt > 0 && o.discount_code
       ? `<tr><td></td><td style="padding:6px 12px 0 0;color:#0f5f59">Code ${esc(o.discount_code)}</td><td style="text-align:right;color:#0f5f59">−${money(codeAmt)}</td></tr>`
       : "");
