@@ -47,3 +47,10 @@ First attempt found the discount_code foreign key; fixed in the migration and re
 ## Not yet done
 - Not applied or deployed. Needs Scott's OK.
 - Not yet tried with a real Stripe payment (first real prize comes with step 2).
+
+## Go-live (20 Dec 2026, evening, Scott approved)
+- 0046 applied to production; checked: 2 tables, CSWELCOME10 valid (kind percent), web_apply_game_free_card present, anon cannot issue prizes.
+- shop-checkout v13 and stripe-webhook v14 deployed (verify_jwt false). Boot check via pg_net: CSWELCOME10 → valid/percent; GAMEBINZZZZZ → refused; webhook unsigned → 400.
+- Webhook bundle now carries the current _shop/shared.ts (mail.cssportscards.com sender, plain-text part), matching the other shop functions.
+- Site: Netlify deploy 6b284cec91f735fc3905e12f from cs-sportscards game-day-step1 (a69d32d) + preview page; cart.js?v=20261220a live.
+- EndZone Web Orders change waits for the branch merge to main.
