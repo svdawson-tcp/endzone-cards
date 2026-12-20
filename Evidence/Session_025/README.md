@@ -40,3 +40,12 @@ Plan: claude.ai/artifact/Kk6z4v3BUy4iNZPrBWrjjn. Scott said "Proceed" to step 2 
   tackled, no page errors, no sideways scroll. Touchdown path with defenders removed: Rookie TD after 15.4 s
   (above the 13 s floor), cash/risk screen, All-Pro TD → 10% claim form. Screenshots in this folder.
 - Not yet tested: the real function against the real database (needs 0047 applied), real emails, Colton on his phone.
+
+## Go-live (20 Dec 2026, ~17:15 ET, Scott said yes)
+- 0047 applied (apply_migration 0047_game_day_games). game-day deployed v1 (verify_jwt false).
+- Real end-to-end against production through the function (pg_net): status 3/3 on; roster of 6 football Case
+  cards; HL start dealt 10 pairs (6 bin + 4 Case, all 1.15–1.6 apart, same section, network hash set); deal
+  returned photo links; photo of the pair on the clock 200 image/jpeg, next pair 404; a pick 14 s after the deal
+  counted as late; a Breakaway TD 8.3 s after kickoff refused; a 14 s Rookie TD banked 5%; risk → All-Pro TD
+  after 15 s banked 10%; claim → GAME10… emailed to svdawson@gmail.com (arrived, Promotions tab) and valid at
+  checkout. The 3 test runs, their plays and the test code were then deleted (tables back to 0 rows).
