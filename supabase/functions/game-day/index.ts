@@ -235,12 +235,12 @@ async function sendPrize(email: string, code: string, pct: number, expires: stri
   const what = game === "breakaway" ? (pct === 10 ? "an All-Pro touchdown" : "a touchdown") : `${pct === 10 ? 10 : 5} in a row`;
   return await sendEmail({
     to: email, from: "orders", replyTo: COLTON,
-    subject: `Your Game Day code: ${pct}% off at CS Sports Cards`,
-    html: layout(`You won ${pct}% off!`, `<p>Nice work on ${esc(what)}. Here's your code:</p>
+    subject: "Your CS Sports Cards Game Day code",
+    html: layout("Your Game Day code", `<p>Nice work on ${esc(what)}. Here's your code for ${pct}% off:</p>
 <p style="font-size:28px;font-weight:bold;letter-spacing:3px;background:#f4f4f4;border:2px dashed #1FA39A;border-radius:8px;display:inline-block;padding:10px 18px">${esc(code)}</p>
 <p>It takes <strong>${pct}% off the cards</strong> in your next order (not shipping or offer prices). Enter it in the code box in your cart with <strong>${esc(email)}</strong>, the email it's locked to.</p>
 <p>Good through <strong>${esc(until)}</strong>.</p>
 <p>${button(`${SITE}/shop`, "SHOP THE CASE")} ${button(`${SITE}/bargain-bin`, "DIG THROUGH THE BIN", "#1FA39A")}</p>
-<p style="color:#555;font-size:13px">Play again next week at <a href="${SITE}/games" style="color:#1FA39A">cssportscards.com/games</a>. One prize per email each week.</p>`),
+<p style="color:#555;font-size:13px">Add orders@mail.cssportscards.com to your contacts so our emails reach your inbox. Play again next week at <a href="${SITE}/games" style="color:#1FA39A">cssportscards.com/games</a>. One prize per email each week.</p>`),
   });
 }
